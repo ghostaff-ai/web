@@ -42,6 +42,7 @@ registros un tiempo limitado; nosotros no los usamos para nada más.
 | **Registro de tu empresa**: documentos, cuentas, facturas, notas, conversaciones con los agentes y las decisiones que tomas | Tú y tu equipo, y lo que los agentes leen de las cuentas que conectas | Que los agentes hagan su trabajo y te traigan las decisiones |
 | **Cuentas conectadas**: el acceso (token) a cada servicio que conectas, la cuenta y los permisos concedidos | El servicio, cuando aceptas en su pantalla | Que los agentes trabajen en ese servicio en nombre de tu empresa |
 | **Datos técnicos**: registros de errores y de uso del servicio | La aplicación | Que funcione, seguridad y corregir fallos |
+| **Uso del producto**: qué pantallas visitas y cuánto se usa cada parte (cuántas decisiones, mensajes o trabajos de los agentes hay cada día en tu empresa). Nunca lo que escribís ni el contenido del registro. Tú apareces con un código, no con tu nombre ni tu correo | La aplicación y las cuentas diarias de nuestra base de datos | Saber qué funciona y qué no, y mejorar Ghostaff |
 
 No vendemos datos, no los usamos para publicidad y no los compartimos más allá de lo que explica esta
 política.
@@ -90,7 +91,8 @@ permisos que muestra su pantalla. Pedimos los mínimos: por ejemplo, ninguno que
 - **Ejecución del contrato** (art. 6.1.b RGPD): la cuenta, el registro de tu empresa y lo que los agentes
   hacen por ella.
 - **Tu consentimiento** (art. 6.1.a): cada cuenta que conectas. Lo retiras al desconectarla.
-- **Interés legítimo** (art. 6.1.f): la seguridad del servicio y los registros técnicos.
+- **Interés legítimo** (art. 6.1.f): la seguridad del servicio, los registros técnicos y el uso del
+  producto para mejorarlo, que nunca incluye lo que escribís.
 - **Obligación legal** (art. 6.1.c): lo que la ley nos obligue a conservar, como la facturación.
 
 ## 6. Dónde están y quién nos ayuda
@@ -101,7 +103,7 @@ accesos a tus cuentas van cifrados en un almacén de secretos aparte, también e
 | Proveedor | Para qué | Dónde |
 |---|---|---|
 | Supabase | Base de datos, inicio de sesión y archivos | UE (Fráncfort, Alemania) |
-| Google Cloud | Servidores del motor de los agentes y almacén de secretos | UE (Bélgica) |
+| Google Cloud | Servidores del motor de los agentes, almacén de secretos y el análisis del uso del producto (BigQuery) | UE (Bélgica; BigQuery en la región UE) |
 | Google (Firebase Hosting) | Servir esta web | Red global de Google |
 | El proveedor de IA | Generar las respuestas de los agentes con lo necesario de tu registro | <mark>[confirmar: Vertex AI en la UE por defecto]</mark> |
 
@@ -121,6 +123,8 @@ la Comisión Europea. Todos tienen firmado con nosotros un contrato de encargo d
   ley obligue a conservar, que bloqueamos hasta que venza ese plazo.
 - Los accesos a una cuenta conectada se borran en cuanto la desconectas.
 - Los registros técnicos, <mark>[90]</mark> días.
+- El uso del producto: cada visita a una pantalla, 90 días en nuestra base de datos; en el análisis, las
+  visitas y las cuentas diarias, <mark>[24]</mark> meses.
 
 Antes de irte puedes exportarlo todo, y tener activada en todo momento una copia viva en tu Drive o
 GitHub.
