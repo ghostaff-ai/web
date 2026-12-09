@@ -124,7 +124,7 @@ la Comisión Europea. Todos tienen firmado con nosotros un contrato de encargo d
 - Los accesos a una cuenta conectada se borran en cuanto la desconectas.
 - Los registros técnicos, <mark>[90]</mark> días.
 - El uso del producto: cada visita a una pantalla, 90 días en nuestra base de datos; en el análisis, las
-  visitas y las cuentas diarias, <mark>[24]</mark> meses.
+  visitas y las cuentas diarias, 24 meses.
 
 Antes de irte puedes exportarlo todo, y tener activada en todo momento una copia viva en tu Drive o
 GitHub.
