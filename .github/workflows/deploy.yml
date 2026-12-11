@@ -1,0 +1,107 @@
+name: Deploy
+
+# Publishes ghostaff.ai (README.md, «Deploy»): this site at / and, at /app, the web build of
+# ghostaff-ai/app, against beta. A deploy replaces the whole Hosting site, so every run builds both,
+# each at the newest commit of its develop that passed its CI. It runs:
+#   - when CI passes on this repo's develop;
+#   - when CI passes on ghostaff-ai/app's develop: its .github/workflows/web.yml calls this file;
+#   - by hand (Actions, «Run workflow», on develop).
+# Google signs it in as web-deployer@ghostaff-prod, which can deploy Hosting and nothing else, and
+# only for this file on develop (scripts/setup-deploy.sh). Needs the variable SUPABASE_ANON_KEY_BETA
+# (public by design: it ships in the app) in the repo that starts the run.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy ghostaff.ai
+    # A CI that failed publishes nothing; when ghostaff-ai/app calls this, the event is its CI's.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: ghostaff-ai-hosting
+      cancel-in-progress: false
+    steps:
+      # The pair to publish: the newest green develop of each repo, whichever side started the run.
+      - name: Commits
+        id: commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          green() {
+            gh api "repos/ghostaff-ai/$1/actions/workflows/ci.yml/runs?branch=develop&status=success&per_page=1" \
+              -q '.workflow_runs[0].head_sha'
+          }
+          web=$(green web) app=$(green app)
+          if [ -z "$web" ] || [ -z "$app" ]; then
+            echo "::error::no green develop found (web '$web', app '$app')"
+            exit 1
+          fi
+          { echo "web=$web"; echo "app=$app"; } >> "$GITHUB_OUTPUT"
+          echo "ghostaff-ai/web $web, ghostaff-ai/app $app"
+
+      - uses: actions/checkout@v5
+        with:
+          repository: ghostaff-ai/web
+          ref: ${{ steps.commits.outputs.web }}
+          path: web
+      - uses: actions/checkout@v5
+        with:
+          repository: ghostaff-ai/app
+          ref: ${{ steps.commits.outputs.app }}
+          path: app
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: web/package.json
+          cache: pnpm
+          cache-dependency-path: |
+            web/pnpm-lock.yaml
+            app/pnpm-lock.yaml
+      - name: Install
+        run: |
+          pnpm --dir web install --frozen-lockfile
+          pnpm --dir app install --frozen-lockfile --filter 'ghostaff-mobile...'
+
+      # The app's build reads its keys from apps/mobile/.env, as on a laptop.
+      - name: The app's beta key
+        env:
+          KEY: ${{ vars.SUPABASE_ANON_KEY_BETA }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::the variable SUPABASE_ANON_KEY_BETA is not set"; exit 1; fi
+          printf 'SUPABASE_ANON_KEY_BETA=%s\n' "$KEY" > app/apps/mobile/.env
+
+      - name: Build
+        working-directory: web
+        env:
+          APP_DIR: ../app
+        run: pnpm build:all
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/664656500315/locations/global/workloadIdentityPools/github-web/providers/ghostaff-web
+          service_account: web-deployer@ghostaff-prod.iam.gserviceaccount.com
+
+      - name: Deploy
+        working-directory: web
+        env:
+          WEB: ${{ steps.commits.outputs.web }}
+          APP: ${{ steps.commits.outputs.app }}
+        run: |
+          npx --yes firebase-tools@15.2.1 deploy --only hosting --project ghostaff-prod --non-interactive \
+            --message "web ${WEB:0:7}, app ${APP:0:7}"
+          echo "Published ghostaff.ai: ghostaff-ai/web ${WEB:0:7}, ghostaff-ai/app ${APP:0:7}" >> "$GITHUB_STEP_SUMMARY"
