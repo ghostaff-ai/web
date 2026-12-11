@@ -13,7 +13,8 @@ Ghostaff's public website, ghostaff.ai: the landing page and the legal pages. Th
 - `/privacidad` and `/terminos`: the controller is Álvaro Francisco Gil as autónomo until the SL exists
   (founders, 2026-11-21). Not published until complete and reviewed: they build only under `pnpm dev`
   while `LEGAL_PUBLISHED` (`src/legal/index.ts`) is `false`.
-- Deploys: a preview channel first, then live only with the founders' OK (README.md, «Deploy»).
+- Deploys: every green `develop` here or in ghostaff-ai/app goes live at ghostaff.ai by itself
+  (README.md, «Deploy»): a merge to `develop` is a release, so the site and `/app` must be ready to show.
 - `pnpm dev` runs it locally (`astro dev --background` for agents; `astro dev stop` to end).
 - `develop` is where work lands, through pull requests; merge your own once checks are green.
 

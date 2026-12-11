@@ -28,18 +28,22 @@ step 3). A deploy replaces the whole site, so both are always built and deployed
 `/app/**` falls back to the app's `index.html` (`firebase.json`); someone already signed in who opens
 `/` or `/en/` goes straight to `/app`. The app talks to beta until production is up.
 
-The Firebase CLI must be signed in as ghostaff.ai@gmail.com (`firebase login:add`, then
-`firebase login:use ghostaff.ai@gmail.com`). The app's checkout sits beside this one (`../app`, or
-`APP_DIR`), on `develop` and pulled, with its `apps/mobile/.env`.
+**Every green `develop` goes live by itself** (Jaime, 2026-12-11): `.github/workflows/deploy.yml` runs when
+CI passes on this repo's `develop` or on ghostaff-ai/app's (its `web.yml` calls it), builds each at the
+newest commit of its `develop` that passed CI, and deploys. Google signs it in as
+`web-deployer@ghostaff-prod`, which can deploy Hosting and nothing else, only for that workflow on
+`develop`; `scripts/setup-deploy.sh` set that up (re-run it as owner of `ghostaff-prod` if it ever
+changes). The app's build reads the public beta key from the repository variable
+`SUPABASE_ANON_KEY_BETA`, set in both repos. To publish again without a new commit: Actions, «Deploy»,
+«Run workflow» on `develop`.
+
+By hand, from a laptop: the Firebase CLI signed in as ghostaff.ai@gmail.com (`firebase login:add`,
+then `--account ghostaff.ai@gmail.com` or `firebase login:use`), and the app's checkout beside this one
+(`../app`, or `APP_DIR`), on `develop` and pulled, with its `apps/mobile/.env`.
 
 ```bash
-pnpm build:all && firebase hosting:channel:deploy preview --expires 30d
-```
-
-prints a preview URL to look at first. Going live (ask both founders first):
-
-```bash
-pnpm build:all && firebase deploy --only hosting
+pnpm build:all && firebase hosting:channel:deploy preview --expires 30d   # a preview URL
+pnpm build:all && firebase deploy --only hosting                          # live
 ```
 
 `pnpm build` alone builds only this site, without `/app`; `firebase.json`'s predeploy refuses to deploy that. To look at both locally,
