@@ -2,7 +2,8 @@
 // The landing page: automation for small companies, delivered on Ghostaff
 // (web plan in ghostaff-ai/app, docs/plans/ideas/web.md, «The page»). Six blocks:
 // hero, the four steps, the agents at work, time and money, a short FAQ, and who
-// we are with the final call. The app's ghosts, live in 3D, carry the hero.
+// we are with the final call. Under the hero, a film the scroll plays: two of
+// the app's ghosts tidying a desk (src/scripts/scroll-film.ts, docs/film.md).
 import Base from '../layouts/Base.astro';
 import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
@@ -12,7 +13,8 @@ const { lang } = Astro.props;
 const s = t(lang);
 const other = lang === 'es' ? '/en/' : '/';
 const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
-const heroGhosts = s.agents.items.map((a) => a.ghost);
+// Frames in public/film/desk/, cut from the Higgsfield clip (docs/film.md).
+const FILM_FRAMES = 61;
 ---
 <Base lang={lang} alternate={other} toAppWhenSignedIn>
   <SiteHeader lang={lang} alternate={other} />
@@ -27,9 +29,14 @@ const heroGhosts = s.agents.items.map((a) => a.ghost);
           <a class="quiet" href="#como-trabajamos">{s.hero.secondary}</a>
         </div>
       </div>
-      <div class="stage">
-        <canvas class="ghosts" data-ids={heroGhosts.join(',')} role="img" aria-label={s.hero.canvas}></canvas>
-        <button class="motion" type="button" aria-pressed="false" data-pause={s.hero.pause} data-play={s.hero.play} hidden>{s.hero.pause}</button>
+    </section>
+
+    <section class="film" data-film="desk" data-frames={FILM_FRAMES} aria-label={s.hero.film}>
+      <div class="film-stage">
+        <div class="film-card">
+          <img src="/film/desk/0001.webp" alt="" width="1280" height="720" decoding="async" fetchpriority="high" />
+          <canvas role="img" aria-label={s.hero.film}></canvas>
+        </div>
       </div>
     </section>
 
@@ -127,7 +134,7 @@ const heroGhosts = s.agents.items.map((a) => a.ghost);
 </Base>
 
 <script>
-  import { mountGhostTeam } from '../scripts/ghost-team';
+  import { mountScrollFilm } from '../scripts/scroll-film';
 
   // The agents' tabs: one department's work at a time; arrows move between them.
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tabs [role="tab"]')];
@@ -151,22 +158,9 @@ const heroGhosts = s.agents.items.map((a) => a.ghost);
     });
   });
 
-  const canvas = document.querySelector<HTMLCanvasElement>('canvas.ghosts');
-  const toggle = document.querySelector<HTMLButtonElement>('button.motion');
-  if (canvas && toggle) {
-    const team = mountGhostTeam(canvas, canvas.dataset.ids!.split(','));
-    // The ghosts move for as long as the page is open: a person can stop them.
-    // Under reduced motion they stand still, so there is nothing to stop.
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      toggle.hidden = false;
-      toggle.addEventListener('click', () => {
-        const paused = toggle.getAttribute('aria-pressed') !== 'true';
-        toggle.setAttribute('aria-pressed', String(paused));
-        toggle.textContent = paused ? toggle.dataset.play! : toggle.dataset.pause!;
-        team.setPaused(paused);
-      });
-    }
-  }
+  // The film plays with the scroll; under reduced motion its first frame stands still.
+  const film = document.querySelector<HTMLElement>('.film');
+  if (film && !matchMedia('(prefers-reduced-motion: reduce)').matches) mountScrollFilm(film);
 </script>
 
 <style>
@@ -180,20 +174,37 @@ const heroGhosts = s.agents.items.map((a) => a.ghost);
   p { line-height: 1.55; }
   .intro p { color: var(--muted); font-size: 1.15rem; max-width: 36rem; margin: 0; }
 
-  /* The hero: the one bold moment. Huge type, left-aligned, the ghosts at work under it. */
-  .hero { position: relative; min-height: 100svh; display: grid; grid-template-rows: 1fr auto; padding: 104px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); box-sizing: border-box; overflow: hidden; }
-  .hero::before { content: ''; position: absolute; inset: auto -10% 0 -10%; height: 70%; background: radial-gradient(ellipse 50% 45% at 50% 60%, var(--glow), transparent); pointer-events: none; }
-  .hero-copy { position: relative; max-width: 1100px; width: 100%; margin: 0 auto; align-self: center; }
+  /* The hero: the one bold moment. Huge type, left-aligned; the film's card peeks in under it. */
+  .hero { position: relative; display: grid; align-content: end; min-height: 62svh; padding: 120px max(16px, env(safe-area-inset-right)) 3rem max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
+  .hero-copy { position: relative; max-width: 1100px; width: 100%; margin: 0 auto; }
   h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, min(7vw, 9.5vh), 6rem); line-height: .95; letter-spacing: -.035em; margin: 0 0 1.2rem; max-width: 13ch; text-wrap: balance; }
   .hero-copy > p { color: var(--muted); font-size: clamp(1.05rem, 1.8vw, 1.3rem); max-width: 34rem; margin: 0 0 1.6rem; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
-  .stage { position: relative; width: 100%; max-width: 1100px; margin: 0 auto; }
-  canvas.ghosts { display: block; width: 100%; height: min(34vh, 360px); }
-  .motion { position: absolute; right: 0; bottom: 16px; min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; touch-action: manipulation; }
-  .motion:hover { color: var(--ink); border-color: var(--muted); }
 
-  section:not(.hero) { padding: 8rem 16px; max-width: 1100px; margin: 0 auto; scroll-margin-top: 64px; }
-  @media (max-width: 720px) { section:not(.hero) { padding: 5rem 16px; } }
+  /* The film: a tall section whose stage sticks while the scroll plays it. The card
+     starts tilted back in 3D and small, and stands up to full size (--rise, 0 → 1). */
+  .film { position: relative; height: 260svh; }
+  .film::before { content: ''; position: absolute; inset: 0 -10% auto; height: 100svh; background: radial-gradient(ellipse 45% 40% at 50% 45%, var(--glow), transparent); pointer-events: none; }
+  .film-stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; padding: 64px 16px 16px; box-sizing: border-box; perspective: 1200px; overflow: hidden; }
+  .film-card { --rise: 0; position: relative; width: min(1100px, 100%, calc((100svh - 96px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 40px 120px -40px #000c; transform-origin: 50% 0; transform: rotateX(calc((1 - var(--rise)) * 28deg)) scale(calc(.82 + var(--rise) * .18)); will-change: transform; }
+  .film-card img, .film-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .film-card canvas { opacity: 0; }
+  .film.playing .film-card canvas { opacity: 1; }
+  /* Phones: a taller crop (both ghosts still in it), and the next block rises into the
+     blank the centred card leaves under it instead of a gap. */
+  @media (max-width: 720px) {
+    .film { height: 200svh; margin-bottom: calc((100svh - 80px - (100vw - 32px) * .75) / -2); }
+    .film-card { aspect-ratio: 4 / 3; border-radius: 14px; }
+  }
+  /* Reduced motion: no pinning and no tilt, just the picture. */
+  @media (prefers-reduced-motion: reduce) {
+    .film { height: auto; margin-bottom: 0; padding: 0 16px; }
+    .film-stage { position: static; height: auto; padding: 0; perspective: none; }
+    .film-card { transform: none; margin: 0 auto; }
+  }
+
+  section:not(.hero, .film) { padding: 8rem 16px; max-width: 1100px; margin: 0 auto; scroll-margin-top: 64px; }
+  @media (max-width: 720px) { section:not(.hero, .film) { padding: 5rem 16px; } }
 
   /* The four steps: a real sequence, so numbered; the last one is the promise. */
   .steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 48px; align-items: start; }

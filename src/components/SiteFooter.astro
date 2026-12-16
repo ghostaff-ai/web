@@ -6,7 +6,7 @@ const { lang } = Astro.props;
 const s = t(lang);
 ---
 <footer>
-  <span>© {new Date().getFullYear()} {s.footer.rights}</span>
+  <span>© {new Date().getFullYear()} {s.footer.rights} · {s.footer.ai}</span>
   <nav aria-label={s.footer.contact}>
     <a href={`mailto:${CONTACT}`}>{s.footer.contact}</a>
     {legalVisible && (

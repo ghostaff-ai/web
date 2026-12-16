@@ -14,9 +14,7 @@ const es = {
     title: 'Ponemos agentes de IA a trabajar en tu empresa.',
     line: 'Vemos cómo trabajáis y automatizamos las tareas que se repiten. Ganas tiempo, ahorras dinero y solo pagas cuando lo notas.',
     secondary: 'Ver cómo trabajamos',
-    canvas: 'Los fantasmas de Ghostaff, uno por departamento.',
-    pause: 'Parar la animación',
-    play: 'Reanudar la animación',
+    film: 'Dos fantasmas de Ghostaff ordenan las facturas y el correo de una mesa de oficina.',
   },
   steps: {
     title: 'Cómo trabajamos',
@@ -114,6 +112,7 @@ const es = {
   },
   footer: {
     rights: 'Ghostaff',
+    ai: 'Escenas hechas con IA.',
     contact: 'Contacto',
     privacy: 'Privacidad',
     terms: 'Términos',
@@ -141,9 +140,7 @@ const en: Strings = {
     title: 'We put AI agents to work in your company.',
     line: 'We look at how you work and automate the tasks that repeat. You gain time, save money, and only pay once you notice it.',
     secondary: 'See how we work',
-    canvas: 'Ghostaff’s ghosts, one for each department.',
-    pause: 'Stop the animation',
-    play: 'Resume the animation',
+    film: 'Two Ghostaff ghosts sort the invoices and the post on an office desk.',
   },
   steps: {
     title: 'How we work',
@@ -237,6 +234,7 @@ const en: Strings = {
   },
   footer: {
     rights: 'Ghostaff',
+    ai: 'Scenes made with AI.',
     contact: 'Contact',
     privacy: 'Privacy',
     terms: 'Terms',
