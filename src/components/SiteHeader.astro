@@ -11,17 +11,17 @@ const home = lang === 'es' ? '/' : '/en/';
 const otherLang = lang === 'es' ? 'en' : 'es';
 ---
 <header class="bar">
-  <a class="brand" href={home}>Ghostaff</a>
+  <a class="brand" href={home} translate="no">Ghostaff</a>
   <nav aria-label={s.nav.label}>
-    <a class="section" href={`${home}#producto`}>{s.nav.product}</a>
-    <a class="section" href={`${home}#seguridad`}>{s.nav.security}</a>
-    <a class="section" href={`${home}#preguntas`}>{s.nav.faq}</a>
-    <a class="section" href={`${home}#equipo`}>{s.nav.founders}</a>
+    <a class="section" href={`${home}#como-trabajamos`}>{s.nav.how}</a>
+    <a class="section" href={`${home}#agentes`}>{s.nav.agents}</a>
+    <a class="section" href={`${home}#ahorro`}>{s.nav.savings}</a>
+    <a class="section" href={`${home}#quienes-somos`}>{s.nav.founders}</a>
     <a href={alternate ?? (lang === 'es' ? '/en/' : '/')} hreflang={otherLang} lang={otherLang} aria-label={s.otherLang}>
       <span class="long">{s.otherLang}</span><span class="short" aria-hidden="true">{otherLang.toUpperCase()}</span>
     </a>
     <a href={APP_SIGN_IN}>{s.signIn}</a>
-    <a class="pill small" href={`${home}#acceso`}>{s.cta}</a>
+    <a class="pill small" href={`${home}#contacto`}>{s.cta}</a>
   </nav>
 </header>
 
@@ -32,9 +32,9 @@ const otherLang = lang === 'es' ? 'en' : 'es';
   nav a { color: var(--muted); text-decoration: none; font-size: .95rem; white-space: nowrap; }
   .short { display: none; }
   nav a:hover { color: var(--ink); }
-  @media (max-width: 760px) { nav .section { display: none; } nav { gap: 14px; } }
-  /* A phone: the language by its code, so «Entrar» and «Pedir acceso» fit beside the name. */
-  @media (max-width: 420px) { .long { display: none; } .short { display: inline; } }
+  @media (max-width: 900px) { nav .section { display: none; } nav { gap: 14px; } }
+  /* A phone: the language by its code, so «Entrar» and the call fit beside the name. */
+  @media (max-width: 520px) { .long { display: none; } .short { display: inline; } }
   .pill { display: inline-block; background: var(--ink); color: var(--ground); border-radius: 999px; text-decoration: none; font-weight: 500; }
   nav .pill.small { color: var(--ground); padding: .5rem 1rem; white-space: nowrap; }
   nav .pill.small:hover { color: var(--ground); opacity: .9; }

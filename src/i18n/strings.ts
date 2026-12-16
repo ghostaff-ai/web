@@ -1,84 +1,96 @@
 // Every word a visitor reads, in both languages. Add a key to both or neither.
 // The legal pages' body text is the one exception: it lives in src/legal/<lang>/*.md.
 const es = {
-  title: 'Ghostaff — tu equipo ya está trabajando',
+  title: 'Ghostaff — automatizamos tu empresa con agentes de IA',
   description:
-    'Un equipo de agentes de IA para tu empresa: llevan el registro, hacen el trabajo de rutina y solo te traen las decisiones que son tuyas.',
+    'Automatización para pymes: vemos cómo trabajáis, ponemos agentes de IA a hacer las tareas que se repiten y solo pagas cuando notas el ahorro.',
   otherLang: 'English',
   skip: 'Saltar al contenido',
-  nav: { label: 'Principal', product: 'Producto', security: 'Seguridad', faq: 'Preguntas', founders: 'Equipo' },
-  cta: 'Pedir acceso',
+  nav: { label: 'Principal', how: 'Cómo trabajamos', agents: 'Agentes', savings: 'Ahorro', founders: 'Quiénes somos' },
+  cta: 'Cuéntanos tu empresa',
   signIn: 'Entrar',
-  ctaSubject: 'Quiero probar Ghostaff',
-  film: {
-    hero: 'Tu equipo ya está trabajando',
-    heroLine: 'Mientras duermes, alguien cuadra las cuentas.',
-    finanzas: 'Finanzas cuadra el mes, con un documento detrás de cada euro.',
-    redes: 'Redes escribe lo de mañana, aprendiendo qué funciona.',
-    secretaria: 'Secretaría lee el correo para que no se escape nada.',
-    decision: 'Y todo acaba en una sola pregunta. Para ti.',
+  ctaSubject: 'Quiero automatizar mi empresa',
+  hero: {
+    title: 'Tu empresa, automatizada. Sin contratar a nadie.',
+    line: 'Vemos cómo trabajáis, ponemos agentes de IA a hacer las tareas que se repiten y solo pagas cuando notas el ahorro.',
+    secondary: 'Ver cómo trabajamos',
+    canvas: 'Los fantasmas de Ghostaff, uno por departamento.',
+    pause: 'Parar la animación',
+    play: 'Reanudar la animación',
   },
-  decision: {
-    kicker: 'Solo lo que es tuyo',
-    title: 'Ellos trabajan. Tú decides.',
-    body: 'Cada decisión llega con la fuente, lo que pasa con el sí y con el no, y lo que el agente haría. Un toque y sigues con tu día.',
-    agent: 'Finanzas',
-    question: '¿Pago la factura de luz de octubre?',
-    amount: '214,30 €',
-    reason: 'Coincide con el contrato y con el consumo de septiembre. Vence el viernes.',
-    yes: 'Pagar',
-    no: 'No',
-    ask: 'Preguntar',
+  steps: {
+    title: 'Cómo trabajamos',
+    body: 'Cuatro pasos. Tú no configuras nada.',
+    items: [
+      ['Nos cuentas tu empresa', 'Una conversación para entender cómo trabajáis, qué herramientas usáis y en qué se os va el tiempo.'],
+      ['Te decimos qué automatizar', 'Un plan claro: qué tareas pueden hacer los agentes y cuánto te ahorras con cada una.'],
+      ['Lo ponemos en marcha', 'Montamos tus agentes sobre lo que ya usas: correo, documentos, banco y redes.'],
+      ['Pagas cuando notas el ahorro', 'Cuando los procesos ya funcionan y ves el ahorro, en dinero o en tiempo. Antes, no.'],
+    ],
   },
-  team: {
-    kicker: 'Tu equipo',
-    title: 'Seis fantasmas, tres departamentos',
-    body: 'Dirección, Finanzas y Marketing desde el primer día. Cada uno aprende tus reglas y se gana su autonomía decisión a decisión.',
-    canvas: 'Los seis fantasmas del equipo, flotando en fila.',
-    jobs: {
-      secretaria: ['Secretaría', 'Lee el correo y te trae solo lo que necesita de ti.'],
-      incorporacion: ['Incorporación', 'Monta el registro de tu empresa con lo que ya tenéis.'],
-      finanzas: ['Finanzas', 'El libro al día, con un documento detrás de cada euro.'],
-      redes: ['Redes', 'Hace crecer vuestras redes, aprendiendo qué funciona.'],
-      productor: ['Productor', 'Convierte material en bruto en piezas listas para publicar.'],
-      base: ['Y el que necesites', 'Un agente nuevo para el trabajo que falte.'],
+  agents: {
+    title: 'Qué hacen tus agentes',
+    body: 'Un agente por departamento. Hacen el trabajo de rutina y solo te preguntan lo que te toca decidir.',
+    // [ghost, department, what it does]
+    items: [
+      ['finanzas', 'Contabilidad', 'Ordena facturas, gastos y movimientos del banco.'],
+      ['secretaria', 'Atención', 'Lee el correo, contesta y gestiona las citas.'],
+      ['redes', 'Marketing', 'Prepara y publica en tus redes.'],
+      ['base', 'Dirección', 'Te cuenta cada día lo que importa.'],
+    ],
+    card: {
+      label: 'Una decisión de Contabilidad, tal como te llega',
+      agent: 'Contabilidad',
+      question: '¿Pago la factura de luz de octubre?',
+      amount: '214,30 €',
+      reason: 'Coincide con el contrato y con el consumo de septiembre. Vence el viernes.',
+      yes: 'Pagar',
+      no: 'No',
+      ask: 'Preguntar',
     },
+    nothingWithoutYou: 'Nada sale sin ti: un correo, un pago o una publicación esperan a que digas que sí.',
   },
-  security: {
-    kicker: 'Seguridad y datos',
-    title: 'En Europa, separados y tuyos',
-    body: 'Le confías a Ghostaff el día a día de tu empresa. Así lo cuidamos.',
+  savings: {
+    title: 'Lo que te ahorras',
+    body: 'Tu equipo deja el papeleo y se dedica a lo que de verdad necesita a una persona.',
+    label: 'Coste al mes del trabajo de administración de una pyme, en un ejemplo',
+    rows: [
+      { name: 'Un puesto de administración', amount: '3.000 €', value: 3000 },
+      { name: 'Un equipo de agentes', amount: '1.000 €', value: 1000 },
+    ],
+    perMonth: 'al mes',
+    note: 'Es un ejemplo, no una promesa: cada empresa es distinta. En la primera conversación te damos tu cifra.',
+  },
+  trust: {
+    title: 'Tus datos, tuyos',
     points: [
-      ['En la UE, y solo tuyos', 'Todo se guarda en servidores de la Unión Europea, en un espacio de tu empresa que nunca se mezcla con el de otra.'],
-      ['Nada sale sin ti', 'Un correo, un pago, una publicación: nada sale de Ghostaff sin que alguien de tu equipo lo apruebe.'],
-      ['Las llaves, aparte', 'Los accesos a tus cuentas van cifrados en una caja fuerte separada de tus datos, también en la UE.'],
-      ['Siempre exportable', 'Una copia viva en tu Drive o GitHub, y la exportación completa cuando quieras. Si te vas, te lo llevas todo.'],
+      ['En Europa', 'Todo se guarda en servidores de la Unión Europea, en un espacio solo de tu empresa.'],
+      ['Nada sale sin ti', 'Ningún correo, pago o publicación sale sin que alguien de tu equipo lo apruebe.'],
+      ['Te lo llevas todo', 'Lo exportas cuando quieras. Si te vas, te lo llevas.'],
     ],
   },
   faq: {
     title: 'Preguntas',
     items: [
-      ['¿Actúan sin mi permiso?', 'No. Proponen; tú decides. Solo cuando una clase de decisión ha salido bien muchas veces seguidas, puedes dejar que la tomen solos, y puedes quitárselo cuando quieras.'],
-      ['¿Qué hacen exactamente?', 'Llevan el registro de tu empresa, cuadran las cuentas, leen el correo, preparan publicaciones y respuestas. Lo que necesita una decisión te llega como una pregunta, con su contexto y lo que ellos harían.'],
-      ['¿Qué necesito para empezar?', 'Los enlaces a lo que ya usas: correo, documentos, banco, redes. Incorporación monta el registro a partir de ahí.'],
-      ['¿Dónde están mis datos?', 'En la Unión Europea, en un espacio solo de tu empresa. Los accesos a tus cuentas van cifrados en una caja fuerte aparte. Puedes activar una copia viva en tu Drive o GitHub y exportarlo todo cuando quieras.'],
-      ['¿Qué IA usan?', 'Modelos de los grandes proveedores de IA. Por defecto la ponemos nosotros; si lo prefieres, conectas tu propia cuenta y trabajan con ella, con la factura a tu nombre.'],
-      ['¿Para quién es?', 'Para empresas y organizaciones pequeñas que hacen de todo con poca gente.'],
-      ['¿Cuánto cuesta?', 'Ghostaff está en beta y lo estamos abriendo poco a poco. Escríbenos y te contamos cómo funciona y cuánto cuesta.'],
+      ['¿Actúan sin mi permiso?', 'No. Proponen y tú decides. Solo cuando un tipo de decisión ha salido bien muchas veces seguidas puedes dejar que la tomen solos, y puedes quitárselo cuando quieras.'],
+      ['¿Dónde están mis datos?', 'En la Unión Europea, en un espacio solo de tu empresa. Los accesos a tus cuentas van cifrados y guardados aparte.'],
+      ['¿Cuánto cuesta?', 'Depende de lo que automaticemos. Te lo decimos en la primera conversación, y solo pagas cuando los procesos funcionan y notas el ahorro.'],
     ],
   },
   founders: {
-    kicker: 'Quién está detrás',
-    title: 'Los fundadores',
+    title: 'Quiénes somos',
+    body: 'Somos Álvaro y Jaime. Llevamos nuestras propias empresas con estos agentes; ahora los ponemos a trabajar en la tuya.',
     // [name, role, one line (empty until they send it), their ghost]
     people: [
       ['Álvaro Francisco Gil', 'Cofundador', '', 'secretaria'],
       ['Jaime Rubio', 'Cofundador', '', 'finanzas'],
     ],
   },
-  final: { title: 'Pon a tu equipo a trabajar', body: 'Estamos abriendo Ghostaff poco a poco. Escríbenos y te contamos.' },
+  final: {
+    title: '¿Cuánto podrías ahorrar?',
+    body: 'Cuéntanos tu empresa en 15 minutos y te decimos qué podemos automatizar. Sin compromiso.',
+  },
   footer: {
-    ai: 'Las escenas de esta página están hechas con IA.',
     rights: 'Ghostaff',
     contact: 'Contacto',
     privacy: 'Privacidad',
@@ -94,83 +106,94 @@ const es = {
 type Strings = typeof es;
 
 const en: Strings = {
-  title: 'Ghostaff — your team is already at work',
+  title: 'Ghostaff — we automate your company with AI agents',
   description:
-    'A team of AI agents for your company: they keep the record, run the routine work and bring you only the decisions that are yours.',
+    'Automation for small companies: we look at how you work, put AI agents on the tasks that repeat, and you pay once you notice the saving.',
   otherLang: 'Español',
   skip: 'Skip to content',
-  nav: { label: 'Main', product: 'Product', security: 'Security', faq: 'Questions', founders: 'Team' },
-  cta: 'Request access',
+  nav: { label: 'Main', how: 'How we work', agents: 'Agents', savings: 'Savings', founders: 'About us' },
+  cta: 'Tell us about your company',
   signIn: 'Sign in',
-  ctaSubject: 'I would like to try Ghostaff',
-  film: {
-    hero: 'Your team is already at work',
-    heroLine: 'While you sleep, someone is balancing the books.',
-    finanzas: 'Finance closes the month, with a document behind every euro.',
-    redes: 'Social writes tomorrow’s post, learning what works.',
-    secretaria: 'The Secretary reads the mail so nothing slips through.',
-    decision: 'And it all ends in one question. For you.',
+  ctaSubject: 'I would like to automate my company',
+  hero: {
+    title: 'Your company, automated. Without hiring anyone.',
+    line: 'We look at how you work, put AI agents on the tasks that repeat, and you pay once you notice the saving.',
+    secondary: 'See how we work',
+    canvas: 'Ghostaff’s ghosts, one for each department.',
+    pause: 'Stop the animation',
+    play: 'Resume the animation',
   },
-  decision: {
-    kicker: 'Only what is yours',
-    title: 'They work. You decide.',
-    body: 'Every decision comes with its source, what happens on yes and on no, and what the agent would do. One tap and you get on with your day.',
-    agent: 'Finance',
-    question: 'Shall I pay October’s electricity bill?',
-    amount: '€214.30',
-    reason: 'It matches the contract and September’s usage. Due Friday.',
-    yes: 'Pay',
-    no: 'No',
-    ask: 'Ask',
+  steps: {
+    title: 'How we work',
+    body: 'Four steps. You set up nothing.',
+    items: [
+      ['You tell us about your company', 'One conversation to understand how you work, which tools you use and where your time goes.'],
+      ['We tell you what to automate', 'A clear plan: which tasks the agents can do and how much each one saves you.'],
+      ['We set it up', 'We build your agents on what you already use: mail, documents, bank and social media.'],
+      ['You pay once you notice the saving', 'Once the processes run and you see the saving, in money or in time. Not before.'],
+    ],
   },
-  team: {
-    kicker: 'Your team',
-    title: 'Six ghosts, three departments',
-    body: 'Management, Finance and Marketing from day one. Each learns your rules and earns its autonomy one decision at a time.',
-    canvas: 'The team’s six ghosts, floating in a row.',
-    jobs: {
-      secretaria: ['Secretary', 'Reads the mail and brings you only what needs you.'],
-      incorporacion: ['Onboarding', 'Builds your company’s record from what you already have.'],
-      finanzas: ['Finance', 'The books up to date, with a document behind every euro.'],
-      redes: ['Social', 'Grows your social accounts, learning what works.'],
-      productor: ['Producer', 'Turns raw material into pieces ready to publish.'],
-      base: ['And whoever you need', 'A new agent for whatever work is missing.'],
+  agents: {
+    title: 'What your agents do',
+    body: 'One agent per department. They do the routine work and only ask you what is yours to decide.',
+    items: [
+      ['finanzas', 'Accounting', 'Sorts invoices, expenses and bank movements.'],
+      ['secretaria', 'Front desk', 'Reads the mail, answers it and handles appointments.'],
+      ['redes', 'Marketing', 'Prepares and publishes on your social media.'],
+      ['base', 'Management', 'Tells you every day what matters.'],
+    ],
+    card: {
+      label: 'A decision from Accounting, as it reaches you',
+      agent: 'Accounting',
+      question: 'Shall I pay October’s electricity bill?',
+      amount: '€214.30',
+      reason: 'It matches the contract and September’s usage. Due Friday.',
+      yes: 'Pay',
+      no: 'No',
+      ask: 'Ask',
     },
+    nothingWithoutYou: 'Nothing leaves without you: an email, a payment or a post waits for your yes.',
   },
-  security: {
-    kicker: 'Security and data',
-    title: 'In Europe, separate and yours',
-    body: 'You trust Ghostaff with your company’s day-to-day. This is how we look after it.',
+  savings: {
+    title: 'What you save',
+    body: 'Your team leaves the paperwork behind and works on what really needs a person.',
+    label: 'Monthly cost of a small company’s admin work, in one example',
+    rows: [
+      { name: 'An administrative post', amount: '€3,000', value: 3000 },
+      { name: 'A team of agents', amount: '€1,000', value: 1000 },
+    ],
+    perMonth: 'a month',
+    note: 'An example, not a promise: every company is different. In the first conversation we give you your figure.',
+  },
+  trust: {
+    title: 'Your data, yours',
     points: [
-      ['In the EU, and only yours', 'Everything is stored on servers in the European Union, in your company’s own space, never mixed with another’s.'],
-      ['Nothing leaves without you', 'An email, a payment, a post: nothing leaves Ghostaff until someone on your team approves it.'],
-      ['The keys, kept apart', 'Access to your accounts is encrypted in a vault apart from your data, also in the EU.'],
-      ['Always exportable', 'A live copy in your Drive or GitHub, and a full export whenever you want. If you leave, you take everything with you.'],
+      ['In Europe', 'Everything is stored on servers in the European Union, in a space that is only your company’s.'],
+      ['Nothing leaves without you', 'No email, payment or post goes out until someone on your team approves it.'],
+      ['You take it all', 'Export it whenever you want. If you leave, you take everything with you.'],
     ],
   },
   faq: {
     title: 'Questions',
     items: [
       ['Do they act without my permission?', 'No. They propose; you decide. Only once a kind of decision has gone right many times in a row can you let them take it alone, and you can take that back at any time.'],
-      ['What exactly do they do?', 'They keep your company’s record, balance the books, read the mail, draft posts and replies. Whatever needs a decision reaches you as one question, with its context and what they would do.'],
-      ['What do I need to start?', 'Links to what you already use: mail, documents, bank, social. Onboarding builds the record from there.'],
-      ['Where is my data?', 'In the European Union, in a space that is only your company’s. Access to your accounts is encrypted in a separate vault. You can switch on a live copy in your Drive or GitHub and export everything whenever you want.'],
-      ['Which AI do they use?', 'Models from the major AI providers. By default we provide it; if you prefer, you connect your own account and they work on it, billed to you.'],
-      ['Who is it for?', 'Small companies and organisations that do everything with few people.'],
-      ['How much does it cost?', 'Ghostaff is in beta and we are opening it little by little. Write to us and we will tell you how it works and what it costs.'],
+      ['Where is my data?', 'In the European Union, in a space that is only your company’s. Access to your accounts is encrypted and kept apart.'],
+      ['How much does it cost?', 'It depends on what we automate. We tell you in the first conversation, and you only pay once the processes run and you notice the saving.'],
     ],
   },
   founders: {
-    kicker: 'Who is behind it',
-    title: 'The founders',
+    title: 'About us',
+    body: 'We are Álvaro and Jaime. We run our own companies with these agents; now we put them to work in yours.',
     people: [
       ['Álvaro Francisco Gil', 'Co-founder', '', 'secretaria'],
       ['Jaime Rubio', 'Co-founder', '', 'finanzas'],
     ],
   },
-  final: { title: 'Put your team to work', body: 'We are opening Ghostaff little by little. Write to us and we will tell you more.' },
+  final: {
+    title: 'How much could you save?',
+    body: 'Tell us about your company in 15 minutes and we will tell you what we can automate. No commitment.',
+  },
   footer: {
-    ai: 'The scenes on this page are made with AI.',
     rights: 'Ghostaff',
     contact: 'Contact',
     privacy: 'Privacy',
@@ -190,5 +213,5 @@ export const t = (lang: Lang) => strings[lang];
 /** Where «Entrar» goes: the app's sign-in, served at /app beside this site (app repo, desktop-web.md). */
 export const APP_SIGN_IN = '/app/entrar';
 
-/** The address «Pedir acceso» and the footer write to. */
+/** The address «Cuéntanos tu empresa» and the footer write to. */
 export const CONTACT = 'hola@ghostaff.ai';

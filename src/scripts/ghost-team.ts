@@ -1,7 +1,7 @@
-// The app's six ghosts, live, in a row: the "these are the ones who work for you"
-// moment after the film. Same models and the same jelly-sway shader as the app
+// The app's ghosts, live, in a row: the hero's "these are the ones who work for
+// you". Same models and the same jelly-sway shader as the app
 // (ghostaff-ai/app, apps/mobile/components/ghost/GhostScene.tsx), ported to plain
-// three.js. Loaded only when the section comes near the screen.
+// three.js.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -46,6 +46,7 @@ async function load(loader: GLTFLoader, id: string) {
   return group;
 }
 
+/** Mounts the row and plays it; the controls stop it (a person's pause, or the row off screen). */
 export function mountGhostTeam(canvas: HTMLCanvasElement, ids: string[]) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -83,17 +84,21 @@ export function mountGhostTeam(canvas: HTMLCanvasElement, ids: string[]) {
     const { clientWidth: w, clientHeight: h } = canvas;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Step back as far as the whole row (about 8 units wide) needs to fit.
+    // Step back as far as the whole row needs to fit: half its width, plus a ghost's margin.
+    const halfRow = ((n - 1) / 2) * 1.25 + 0.9;
     const halfFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(15)) * camera.aspect);
-    camera.position.z = Math.max(6, 4.3 / Math.tan(halfFov));
+    camera.position.z = Math.max(4.5, halfRow / Math.tan(halfFov));
     camera.updateProjectionMatrix();
   };
   new ResizeObserver(size).observe(canvas);
   size();
 
-  const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
-    const t = still ? 0 : clock.getElapsedTime();
+  const clock = new THREE.Timer();
+  let elapsed = 0;
+  const frame = () => {
+    clock.update();
+    if (!still) elapsed += clock.getDelta();
+    const t = elapsed;
     time.value = t;
     for (const { g, x, phase } of ghosts) {
       g.position.y = 0.08 * Math.sin(t * 1.4 + phase);
@@ -103,5 +108,19 @@ export function mountGhostTeam(canvas: HTMLCanvasElement, ids: string[]) {
     camera.position.y += (0.9 - mouse.y * 0.4 - camera.position.y) * 0.05;
     camera.lookAt(0, 0.6, 0);
     renderer.render(scene, camera);
-  });
+  };
+
+  // Plays only while the person hasn't paused it and the row is on screen.
+  let paused = false;
+  let visible = true;
+  const apply = () => {
+    const run = !paused && visible;
+    if (run) clock.reset();
+    renderer.setAnimationLoop(run ? frame : null);
+  };
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; apply(); }).observe(canvas);
+  apply();
+  return {
+    setPaused(value: boolean) { paused = value; apply(); },
+  };
 }

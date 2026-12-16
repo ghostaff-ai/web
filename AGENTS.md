@@ -7,7 +7,7 @@ Ghostaff's public website, ghostaff.ai: the landing page and the legal pages. Th
   `src/i18n/strings.ts`, in both languages. The one exception is the legal pages' body text, in
   `src/legal/<lang>/*.md` (Spanish first; English once the Spanish is final).
 - Dark is the brand; a light theme follows the visitor's system. Colours are the tokens in
-  `src/layouts/Base.astro`, never hard-coded; `.night` keeps a block dark in both (the film).
+  `src/layouts/Base.astro`, never hard-coded; `.night` keeps a block dark in both (the phone mock-up).
 - Hosted on Firebase Hosting in `ghostaff-prod` (EU data rule: no form or analytics that stores visitors'
   data outside the EU; no Google Analytics).
 - `/privacidad` and `/terminos`: the controller is Álvaro Francisco Gil as autónomo until the SL exists
