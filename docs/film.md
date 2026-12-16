@@ -1,9 +1,19 @@
-# The hero's film
+# The story under the hero
 
-Under the hero, a five-second clip the scroll plays: two of the app's ghosts, Finanzas and Secretaría,
-tidying a small office desk, the invoices going from a messy pile into the trays. The card comes in
-tilted back in 3D and stands up as the page goes down; the stage then sticks while scrolling moves
-through the frames, forward and back. `src/scripts/scroll-film.ts` plays it; there is no library.
+A Monday in a company with Ghostaff, played by the scroll in three moments, each with its line at
+the top (`story` in `src/i18n/strings.ts`):
+
+1. **The work arrives.** The card comes in tilted back in 3D and stands up; notes pop up round it:
+   an invoice, a booking request, the bank, a supplier, a post to publish.
+2. **The agents do it.** The film plays with the scroll, forward and back: two of the app's ghosts,
+   Finanzas and Secretaría, tidy the desk. Each note turns into what was done, with its time.
+3. **The owner's phone.** The desk shrinks away and Dirección's summary comes in, with what was done
+   and the one thing that needs a yes.
+
+`src/scripts/story.ts` plays it: the section is tall, its stage sticks (CSS), and one GSAP timeline
+scrubbed by the scroll moves everything. Without scripts or under reduced motion it is a plain block:
+the picture, the notes and the phone. The examples are the same as in the agents block and are
+marked «Ejemplo».
 
 ## How it was made (2026-12-16)
 
@@ -24,4 +34,4 @@ through the frames, forward and back. `src/scripts/scroll-film.ts` plays it; the
 - Upload only our own ghost pictures to Higgsfield, nothing private: it may train on what we upload
   and make.
 - The footer says the scenes are made with AI (`footer.ai` in `src/i18n/strings.ts`).
-- Under reduced motion the film does not play or tilt: its first frame stands still.
+- Under reduced motion nothing moves: the story is a plain block.

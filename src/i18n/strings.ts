@@ -14,7 +14,35 @@ const es = {
     title: 'Ponemos agentes de IA a trabajar en tu empresa.',
     line: 'Vemos cómo trabajáis y automatizamos las tareas que se repiten. Ganas tiempo, ahorras dinero y solo pagas cuando lo notas.',
     secondary: 'Ver cómo trabajamos',
-    film: 'Dos fantasmas de Ghostaff ordenan las facturas y el correo de una mesa de oficina.',
+  },
+  // The story under the hero, played by the scroll: what arrives on a Monday,
+  // the agents doing it, and the owner's phone. Same examples as `agents`.
+  story: {
+    label: 'Un lunes en una empresa con Ghostaff',
+    example: 'Ejemplo',
+    // [big line, small line], one per moment
+    beats: [
+      ['Así empieza el lunes.', 'Correos, facturas, citas y mensajes. Todo a la vez.'],
+      ['Tus agentes se ponen con ello.', 'Cada uno en lo suyo, desde primera hora.'],
+      ['Y tú lo ves todo en el móvil.', 'Lo hecho, lo pendiente y lo que necesita tu sí.'],
+    ],
+    // [where it comes from, what arrives, when it was done, what the agent did]
+    notes: [
+      ['Correo', 'Factura de la luz: 214,30 €', '08:03', 'Archivada y cuadrada con el banco'],
+      ['Correo', '«¿Tenéis hueco esta semana?»', '09:40', 'Cita el jueves a las 10:00'],
+      ['Banco', 'Tres cobros sin conciliar', '08:20', 'Cuadrados con sus facturas'],
+      ['WhatsApp', 'Proveedor: albarán de diciembre', '08:45', 'Guardado en Proveedores'],
+      ['Redes', 'Toca publicar la oferta', '10:05', 'Borrador listo: espera tu sí'],
+    ],
+    phone: {
+      from: 'Dirección',
+      time: '10:10',
+      body: 'Buenos días. Esta mañana tus agentes llevan 23 tareas hechas. Una necesita tu sí: la publicación de la oferta.',
+      done: 'Hecho esta mañana',
+      look: 'Ver',
+      yes: 'Sí, publicar',
+    },
+    film: 'Dos fantasmas de Ghostaff ordenan las facturas de una mesa de oficina.',
   },
   steps: {
     title: 'Cómo trabajamos',
@@ -140,7 +168,31 @@ const en: Strings = {
     title: 'We put AI agents to work in your company.',
     line: 'We look at how you work and automate the tasks that repeat. You gain time, save money, and only pay once you notice it.',
     secondary: 'See how we work',
-    film: 'Two Ghostaff ghosts sort the invoices and the post on an office desk.',
+  },
+  story: {
+    label: 'A Monday in a company with Ghostaff',
+    example: 'Example',
+    beats: [
+      ['This is how Monday starts.', 'Emails, invoices, bookings and messages. All at once.'],
+      ['Your agents get on with it.', 'Each one on its own job, from first thing.'],
+      ['And you see it all on your phone.', 'What’s done, what’s pending and what needs your yes.'],
+    ],
+    notes: [
+      ['Email', 'Electricity bill: €214.30', '08:03', 'Filed and matched with the bank'],
+      ['Email', '“Any time free this week?”', '09:40', 'Booked for Thursday at 10:00'],
+      ['Bank', 'Three payments not reconciled', '08:20', 'Matched with their invoices'],
+      ['WhatsApp', 'Supplier: December delivery note', '08:45', 'Saved under Suppliers'],
+      ['Social', 'Time to post the offer', '10:05', 'Draft ready: waiting for your yes'],
+    ],
+    phone: {
+      from: 'Management',
+      time: '10:10',
+      body: 'Good morning. Your agents have done 23 tasks this morning. One needs your yes: posting the offer.',
+      done: 'Done this morning',
+      look: 'View',
+      yes: 'Yes, post it',
+    },
+    film: 'Two Ghostaff ghosts sort the invoices on an office desk.',
   },
   steps: {
     title: 'How we work',
