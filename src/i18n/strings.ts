@@ -6,13 +6,13 @@ const es = {
     'Automatización para pymes: vemos cómo trabajáis, ponemos agentes de IA a hacer las tareas que se repiten y solo pagas cuando notas el ahorro.',
   otherLang: 'English',
   skip: 'Saltar al contenido',
-  nav: { label: 'Principal', how: 'Cómo trabajamos', agents: 'Agentes', savings: 'Ahorro', founders: 'Quiénes somos' },
+  nav: { label: 'Principal', how: 'Cómo trabajamos', agents: 'Agentes', gains: 'Ahorro', founders: 'Quiénes somos' },
   cta: 'Cuéntanos tu empresa',
   signIn: 'Entrar',
   ctaSubject: 'Quiero automatizar mi empresa',
   hero: {
-    title: 'Tu empresa, automatizada. Sin contratar a nadie.',
-    line: 'Vemos cómo trabajáis, ponemos agentes de IA a hacer las tareas que se repiten y solo pagas cuando notas el ahorro.',
+    title: 'Ponemos agentes de IA a trabajar en tu empresa.',
+    line: 'Vemos cómo trabajáis y automatizamos las tareas que se repiten. Ganas tiempo, ahorras dinero y solo pagas cuando lo notas.',
     secondary: 'Ver cómo trabajamos',
     canvas: 'Los fantasmas de Ghostaff, uno por departamento.',
     pause: 'Parar la animación',
@@ -29,44 +29,66 @@ const es = {
     ],
   },
   agents: {
-    title: 'Qué hacen tus agentes',
-    body: 'Un agente por departamento. Hacen el trabajo de rutina y solo te preguntan lo que te toca decidir.',
-    // [ghost, department, what it does]
+    title: 'Así trabajan tus agentes.',
+    body: 'Un agente por departamento, con las herramientas que ya usáis. Hacen el trabajo de rutina y te preguntan solo lo que te toca decidir.',
+    tabs: 'Elige un departamento',
+    example: 'Ejemplo',
+    // Each department's agent and one piece of its work, step by step:
+    // [time, what kind of step, what happened]. The last step is the result.
     items: [
-      ['finanzas', 'Contabilidad', 'Ordena facturas, gastos y movimientos del banco.'],
-      ['secretaria', 'Atención', 'Lee el correo, contesta y gestiona las citas.'],
-      ['redes', 'Marketing', 'Prepara y publica en tus redes.'],
-      ['base', 'Dirección', 'Te cuenta cada día lo que importa.'],
+      {
+        ghost: 'secretaria', name: 'Atención', job: 'Correo, llamadas y citas.',
+        flow: 'Un cliente pide cita por correo',
+        steps: [
+          ['09:12', 'Correo', '«¿Tenéis hueco esta semana?», de Marta López'],
+          ['09:12', 'Agenda', 'Busca hueco: jueves a las 10:00'],
+          ['09:13', 'Respuesta', '«Te reservo el jueves a las 10:00. ¿Te va bien?»'],
+          ['09:40', 'Cita', 'Marta confirma y la cita queda en tu calendario'],
+        ],
+      },
+      {
+        ghost: 'finanzas', name: 'Contabilidad', job: 'Facturas, gastos y bancos.',
+        flow: 'Llega una factura',
+        steps: [
+          ['08:02', 'Correo', 'Factura de la luz de octubre: 214,30 €'],
+          ['08:02', 'Revisión', 'Coincide con el contrato y con el consumo'],
+          ['08:03', 'Archivo', 'Guardada en Drive, en Facturas › 2026 › Octubre'],
+          ['08:03', 'Libro', 'Apuntada y cuadrada con el cargo del banco'],
+        ],
+      },
+      {
+        ghost: 'redes', name: 'Marketing', job: 'Redes sociales y contenido.',
+        flow: 'La publicación de la semana',
+        steps: [
+          ['Lun 10:00', 'Ideas', 'Tres propuestas, según lo que mejor funcionó el mes pasado'],
+          ['Lun 10:05', 'Borrador', 'Texto e imagen de la que elegiste'],
+          ['Lun 12:30', 'Tu sí', 'Nada se publica hasta que lo apruebas'],
+          ['Mar 19:00', 'Publicado', 'En Instagram y LinkedIn, a la hora con más alcance'],
+        ],
+      },
+      {
+        ghost: 'base', name: 'Dirección', job: 'Lo que importa, cada día.',
+        flow: 'Tu resumen de la mañana',
+        steps: [
+          ['08:25', 'Repaso', 'Lee lo que han hecho los demás agentes desde ayer'],
+          ['08:28', 'Prioridades', 'Separa lo que necesita tu decisión de lo que ya está hecho'],
+          ['08:30', 'Resumen', 'Tres líneas en el móvil: lo hecho, lo pendiente y lo urgente'],
+          ['08:31', 'Decisiones', 'Las que son tuyas, cada una con un sí o un no'],
+        ],
+      },
     ],
-    card: {
-      label: 'Una decisión de Contabilidad, tal como te llega',
-      agent: 'Contabilidad',
-      question: '¿Pago la factura de luz de octubre?',
-      amount: '214,30 €',
-      reason: 'Coincide con el contrato y con el consumo de septiembre. Vence el viernes.',
-      yes: 'Pagar',
-      no: 'No',
-      ask: 'Preguntar',
-    },
-    nothingWithoutYou: 'Nada sale sin ti: un correo, un pago o una publicación esperan a que digas que sí.',
   },
-  savings: {
-    title: 'Lo que te ahorras',
-    body: 'Tu equipo deja el papeleo y se dedica a lo que de verdad necesita a una persona.',
-    label: 'Coste al mes del trabajo de administración de una pyme, en un ejemplo',
-    rows: [
-      { name: 'Un puesto de administración', amount: '3.000 €', value: 3000 },
-      { name: 'Un equipo de agentes', amount: '1.000 €', value: 1000 },
+  gains: {
+    title: 'Ganas tiempo. Ahorras dinero.',
+    items: [
+      ['Tiempo', 'Las horas que cada semana se van en facturas, correos, citas y redes vuelven a ti y a tu equipo, para lo que de verdad necesita a una persona.'],
+      ['Dinero', 'El trabajo de rutina cuesta menos y no se para. Y no pagas hasta que los procesos funcionan y notas el ahorro.'],
     ],
-    perMonth: 'al mes',
-    note: 'Es un ejemplo, no una promesa: cada empresa es distinta. En la primera conversación te damos tu cifra.',
-  },
-  trust: {
-    title: 'Tus datos, tuyos',
-    points: [
-      ['En Europa', 'Todo se guarda en servidores de la Unión Europea, en un espacio solo de tu empresa.'],
-      ['Nada sale sin ti', 'Ningún correo, pago o publicación sale sin que alguien de tu equipo lo apruebe.'],
-      ['Te lo llevas todo', 'Lo exportas cuando quieras. Si te vas, te lo llevas.'],
+    // [figure, what it means]
+    facts: [
+      ['24/7', 'Trabajan también de noche y en fin de semana.'],
+      ['0', 'Correos, pagos o publicaciones que salgan sin tu sí.'],
+      ['UE', 'Tus datos, en Europa y en un espacio solo de tu empresa.'],
     ],
   },
   faq: {
@@ -87,7 +109,7 @@ const es = {
     ],
   },
   final: {
-    title: '¿Cuánto podrías ahorrar?',
+    title: '¿Cuánto tiempo y dinero podrías ahorrar?',
     body: 'Cuéntanos tu empresa en 15 minutos y te decimos qué podemos automatizar. Sin compromiso.',
   },
   footer: {
@@ -111,13 +133,13 @@ const en: Strings = {
     'Automation for small companies: we look at how you work, put AI agents on the tasks that repeat, and you pay once you notice the saving.',
   otherLang: 'Español',
   skip: 'Skip to content',
-  nav: { label: 'Main', how: 'How we work', agents: 'Agents', savings: 'Savings', founders: 'About us' },
+  nav: { label: 'Main', how: 'How we work', agents: 'Agents', gains: 'Savings', founders: 'About us' },
   cta: 'Tell us about your company',
   signIn: 'Sign in',
   ctaSubject: 'I would like to automate my company',
   hero: {
-    title: 'Your company, automated. Without hiring anyone.',
-    line: 'We look at how you work, put AI agents on the tasks that repeat, and you pay once you notice the saving.',
+    title: 'We put AI agents to work in your company.',
+    line: 'We look at how you work and automate the tasks that repeat. You gain time, save money, and only pay once you notice it.',
     secondary: 'See how we work',
     canvas: 'Ghostaff’s ghosts, one for each department.',
     pause: 'Stop the animation',
@@ -134,43 +156,63 @@ const en: Strings = {
     ],
   },
   agents: {
-    title: 'What your agents do',
-    body: 'One agent per department. They do the routine work and only ask you what is yours to decide.',
+    title: 'How your agents work.',
+    body: 'One agent per department, on the tools you already use. They do the routine work and only ask you what is yours to decide.',
+    tabs: 'Pick a department',
+    example: 'Example',
     items: [
-      ['finanzas', 'Accounting', 'Sorts invoices, expenses and bank movements.'],
-      ['secretaria', 'Front desk', 'Reads the mail, answers it and handles appointments.'],
-      ['redes', 'Marketing', 'Prepares and publishes on your social media.'],
-      ['base', 'Management', 'Tells you every day what matters.'],
+      {
+        ghost: 'secretaria', name: 'Front desk', job: 'Mail, calls and appointments.',
+        flow: 'A customer asks for an appointment by email',
+        steps: [
+          ['09:12', 'Email', '“Do you have a slot this week?”, from Marta López'],
+          ['09:12', 'Calendar', 'Finds a slot: Thursday at 10:00'],
+          ['09:13', 'Reply', '“I can book you on Thursday at 10:00. Does that work?”'],
+          ['09:40', 'Booked', 'Marta confirms and the appointment is in your calendar'],
+        ],
+      },
+      {
+        ghost: 'finanzas', name: 'Accounting', job: 'Invoices, expenses and banks.',
+        flow: 'An invoice arrives',
+        steps: [
+          ['08:02', 'Email', 'October’s electricity bill: €214.30'],
+          ['08:02', 'Check', 'It matches the contract and the usage'],
+          ['08:03', 'Filed', 'Saved in Drive, under Invoices › 2026 › October'],
+          ['08:03', 'Books', 'Entered and matched with the bank charge'],
+        ],
+      },
+      {
+        ghost: 'redes', name: 'Marketing', job: 'Social media and content.',
+        flow: 'This week’s post',
+        steps: [
+          ['Mon 10:00', 'Ideas', 'Three proposals, based on what worked best last month'],
+          ['Mon 10:05', 'Draft', 'Text and image for the one you picked'],
+          ['Mon 12:30', 'Your yes', 'Nothing is published until you approve it'],
+          ['Tue 19:00', 'Published', 'On Instagram and LinkedIn, at the time with most reach'],
+        ],
+      },
+      {
+        ghost: 'base', name: 'Management', job: 'What matters, every day.',
+        flow: 'Your morning summary',
+        steps: [
+          ['08:25', 'Review', 'Reads what the other agents have done since yesterday'],
+          ['08:28', 'Priorities', 'Separates what needs your decision from what is done'],
+          ['08:30', 'Summary', 'Three lines on your phone: done, pending and urgent'],
+          ['08:31', 'Decisions', 'The ones that are yours, each with a yes or a no'],
+        ],
+      },
     ],
-    card: {
-      label: 'A decision from Accounting, as it reaches you',
-      agent: 'Accounting',
-      question: 'Shall I pay October’s electricity bill?',
-      amount: '€214.30',
-      reason: 'It matches the contract and September’s usage. Due Friday.',
-      yes: 'Pay',
-      no: 'No',
-      ask: 'Ask',
-    },
-    nothingWithoutYou: 'Nothing leaves without you: an email, a payment or a post waits for your yes.',
   },
-  savings: {
-    title: 'What you save',
-    body: 'Your team leaves the paperwork behind and works on what really needs a person.',
-    label: 'Monthly cost of a small company’s admin work, in one example',
-    rows: [
-      { name: 'An administrative post', amount: '€3,000', value: 3000 },
-      { name: 'A team of agents', amount: '€1,000', value: 1000 },
+  gains: {
+    title: 'You gain time. You save money.',
+    items: [
+      ['Time', 'The hours that go every week on invoices, emails, appointments and social media come back to you and your team, for what really needs a person.'],
+      ['Money', 'Routine work costs less and never stops. And you pay nothing until the processes run and you notice the saving.'],
     ],
-    perMonth: 'a month',
-    note: 'An example, not a promise: every company is different. In the first conversation we give you your figure.',
-  },
-  trust: {
-    title: 'Your data, yours',
-    points: [
-      ['In Europe', 'Everything is stored on servers in the European Union, in a space that is only your company’s.'],
-      ['Nothing leaves without you', 'No email, payment or post goes out until someone on your team approves it.'],
-      ['You take it all', 'Export it whenever you want. If you leave, you take everything with you.'],
+    facts: [
+      ['24/7', 'They work at night and at weekends too.'],
+      ['0', 'Emails, payments or posts that go out without your yes.'],
+      ['EU', 'Your data, in Europe, in a space that is only your company’s.'],
     ],
   },
   faq: {
@@ -190,7 +232,7 @@ const en: Strings = {
     ],
   },
   final: {
-    title: 'How much could you save?',
+    title: 'How much time and money could you save?',
     body: 'Tell us about your company in 15 minutes and we will tell you what we can automate. No commitment.',
   },
   footer: {

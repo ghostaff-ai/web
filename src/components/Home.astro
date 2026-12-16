@@ -1,8 +1,8 @@
 ---
 // The landing page: automation for small companies, delivered on Ghostaff
 // (web plan in ghostaff-ai/app, docs/plans/ideas/web.md, «The page»). Six blocks:
-// hero, the four steps, the agents, the saving, trust, and who we are with the
-// final call. The app's ghosts, live in 3D, carry the hero.
+// hero, the four steps, the agents at work, time and money, a short FAQ, and who
+// we are with the final call. The app's ghosts, live in 3D, carry the hero.
 import Base from '../layouts/Base.astro';
 import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
@@ -12,8 +12,7 @@ const { lang } = Astro.props;
 const s = t(lang);
 const other = lang === 'es' ? '/en/' : '/';
 const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
-const heroGhosts = s.agents.items.map(([ghost]) => ghost);
-const most = Math.max(...s.savings.rows.map((r) => r.value));
+const heroGhosts = s.agents.items.map((a) => a.ghost);
 ---
 <Base lang={lang} alternate={other} toAppWhenSignedIn>
   <SiteHeader lang={lang} alternate={other} />
@@ -54,51 +53,45 @@ const most = Math.max(...s.savings.rows.map((r) => r.value));
         <h2 id="agents-title">{s.agents.title}</h2>
         <p>{s.agents.body}</p>
       </div>
-      <div class="agents-grid">
-        <ul class="departments">
-          {s.agents.items.map(([ghost, name, job]) => (
-            <li>
-              <img src={`/ghosts/${ghost}.png`} alt="" width="72" height="72" loading="lazy" decoding="async" />
-              <div><h3>{name}</h3><p>{job}</p></div>
-            </li>
+      <div class="bench">
+        <div class="tabs" role="tablist" aria-label={s.agents.tabs} aria-orientation="vertical">
+          {s.agents.items.map((a, i) => (
+            <button type="button" role="tab" id={`tab-${i}`} aria-controls={`flow-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+              <img src={`/ghosts/${a.ghost}.png`} alt="" width="48" height="48" decoding="async" />
+              <span><strong>{a.name}</strong><small>{a.job}</small></span>
+            </button>
           ))}
-        </ul>
-        <figure class="decision">
-          <div class="phone night" role="img" aria-label={s.agents.card.label}>
-            <div class="card" aria-hidden="true">
-              <div class="who"><img src="/ghosts/finanzas.png" alt="" width="28" height="28" /> {s.agents.card.agent}</div>
-              <p class="question">{s.agents.card.question}</p>
-              <p class="amount">{s.agents.card.amount}</p>
-              <p class="reason">{s.agents.card.reason}</p>
-              <div class="buttons"><span class="yes">{s.agents.card.yes}</span><span>{s.agents.card.no}</span><span>{s.agents.card.ask}</span></div>
+        </div>
+        {s.agents.items.map((a, i) => (
+          <div class="flow" role="tabpanel" id={`flow-${i}`} aria-labelledby={`tab-${i}`} tabindex="0" hidden={i !== 0}>
+            <div class="flow-head">
+              <img src={`/ghosts/${a.ghost}.png`} alt="" width="32" height="32" decoding="async" />
+              <span class="who">{a.name}</span>
+              <span class="tag">{s.agents.example}</span>
             </div>
-          </div>
-          <figcaption>{s.agents.nothingWithoutYou}</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section id="ahorro" class="savings" aria-labelledby="savings-title">
-      <div class="intro">
-        <h2 id="savings-title">{s.savings.title}</h2>
-        <p>{s.savings.body}</p>
-      </div>
-      <dl aria-label={s.savings.label}>
-        {s.savings.rows.map((r) => (
-          <div class="row" style={`--share: ${r.value / most}`}>
-            <dt>{r.name}</dt>
-            <dd><span class="bar" aria-hidden="true"></span><span class="amount">{r.amount}</span> <span class="per">{s.savings.perMonth}</span></dd>
+            <p class="flow-title">{a.flow}</p>
+            <ol>
+              {a.steps.map(([time, kind, text], j) => (
+                <li class={j === a.steps.length - 1 ? 'done' : undefined} style={`--i: ${j}`}>
+                  <span class="time">{time}</span>
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="what"><span class="kind">{kind}</span>{text}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         ))}
-      </dl>
-      <p class="note">{s.savings.note}</p>
+      </div>
     </section>
 
-    <section id="confianza" class="trust" aria-labelledby="trust-title">
-      <h2 id="trust-title">{s.trust.title}</h2>
-      <div class="points">
-        {s.trust.points.map(([h, b]) => <div><h3>{h}</h3><p>{b}</p></div>)}
+    <section id="ahorro" class="gains" aria-labelledby="gains-title">
+      <h2 id="gains-title">{s.gains.title}</h2>
+      <div class="pillars">
+        {s.gains.items.map(([h, b]) => <div><h3>{h}</h3><p>{b}</p></div>)}
       </div>
+      <dl class="facts">
+        {s.gains.facts.map(([figure, meaning]) => <div><dt>{figure}</dt><dd>{meaning}</dd></div>)}
+      </dl>
     </section>
 
     <section id="preguntas" class="faq" aria-labelledby="faq-title">
@@ -135,6 +128,29 @@ const most = Math.max(...s.savings.rows.map((r) => r.value));
 
 <script>
   import { mountGhostTeam } from '../scripts/ghost-team';
+
+  // The agents' tabs: one department's work at a time; arrows move between them.
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tabs [role="tab"]')];
+  const select = (next: HTMLButtonElement) => {
+    for (const tab of tabs) {
+      const on = tab === next;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')!)!.hidden = !on;
+    }
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      const to = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : step ? (i + step + tabs.length) % tabs.length : null;
+      if (to === null) return;
+      e.preventDefault();
+      tabs[to].focus();
+      select(tabs[to]);
+    });
+  });
+
   const canvas = document.querySelector<HTMLCanvasElement>('canvas.ghosts');
   const toggle = document.querySelector<HTMLButtonElement>('button.motion');
   if (canvas && toggle) {
@@ -192,38 +208,47 @@ const most = Math.max(...s.savings.rows.map((r) => r.value));
   .steps li.last::before { content: ''; position: absolute; left: -2px; top: 0; bottom: 0; width: 3px; background: var(--accent); border-radius: 2px; }
   @media (max-width: 800px) { .steps { grid-template-columns: 1fr; } .steps .intro { position: static; } .steps li { grid-template-columns: 3.5rem 1fr; } .n { font-size: 3rem; } }
 
-  .agents-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 56px; align-items: center; margin-top: 3rem; }
-  @media (max-width: 860px) { .agents-grid { grid-template-columns: 1fr; } }
-  .departments { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 28px; }
-  @media (max-width: 520px) { .departments { grid-template-columns: 1fr; } }
-  .departments li { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: start; }
-  .departments img { width: 72px; height: 72px; object-fit: contain; }
-  .departments p { color: var(--muted); margin: 0; }
-  .decision { margin: 0; display: grid; justify-items: center; gap: 1.2rem; }
-  .phone { width: min(290px, 100%); aspect-ratio: 9 / 14; border-radius: 44px; background: var(--surface); border: 1px solid var(--line); display: grid; align-content: center; padding: 16px; box-sizing: border-box; box-shadow: 0 40px 120px var(--glow); }
-  .card { background: var(--ground); border-radius: 22px; padding: 18px; border: 1px solid var(--line); }
-  .who { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .85rem; }
-  .who img { width: 28px; height: 28px; object-fit: contain; }
-  .question { font-family: var(--display); font-size: 1.2rem; font-weight: 600; margin: .8rem 0 .2rem; line-height: 1.25; }
-  .card .amount { font-size: 1.8rem; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
-  .reason { color: var(--muted); font-size: .85rem; line-height: 1.4; }
-  .buttons { display: flex; gap: 8px; } .buttons span { flex: 1; text-align: center; padding: .6rem 0; border-radius: 999px; background: var(--chip); font-size: .85rem; }
-  .buttons .yes { background: var(--ink); color: var(--ground); font-weight: 600; }
-  .decision figcaption { color: var(--muted); text-align: center; max-width: 26rem; line-height: 1.5; }
+  /* The agents at work: a department picker and one piece of its work, step by
+     step, as it happens in the product: times, the kind of step, the result. */
+  .bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 32px; align-items: start; margin-top: 3rem; }
+  @media (max-width: 860px) { .bench { grid-template-columns: 1fr; } }
+  .tabs { display: grid; gap: 8px; }
+  @media (max-width: 860px) { .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tabs button { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; text-align: left; padding: 12px 16px 12px 12px; min-height: 72px; border-radius: 18px; border: 1px solid transparent; background: transparent; color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; transition: background-color .2s, border-color .2s; }
+  .tabs button:hover { background: var(--chip); }
+  .tabs button[aria-selected='true'] { background: var(--surface); border-color: var(--line); box-shadow: 0 12px 40px var(--glow); }
+  .tabs img { width: 48px; height: 48px; object-fit: contain; }
+  .tabs strong { display: block; font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+  .tabs small { display: block; color: var(--muted); font-size: .85rem; line-height: 1.35; }
+  .flow { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 24px 28px 28px; box-shadow: 0 40px 120px var(--glow); }
+  .flow-head { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
+  .flow-head img { width: 32px; height: 32px; object-fit: contain; }
+  .flow-head .tag { margin-left: auto; padding: .2rem .7rem; border-radius: 999px; background: var(--chip); font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; }
+  .flow-title { font-family: var(--display); font-weight: 600; font-size: 1.35rem; margin: 1rem 0 1.4rem; }
+  .flow ol { list-style: none; margin: 0; padding: 0; }
+  .flow li { display: grid; grid-template-columns: 5.2rem 14px 1fr; gap: 14px; align-items: start; padding-bottom: 1.3rem; position: relative; animation: step-in .45s ease-out both; animation-delay: calc(var(--i) * 140ms); }
+  .flow li:last-child { padding-bottom: 0; }
+  .flow li:not(:last-child)::after { content: ''; position: absolute; left: calc(5.2rem + 14px + 6px); top: 18px; bottom: 2px; width: 2px; background: var(--line); }
+  .time { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .dot { width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); box-sizing: border-box; position: relative; z-index: 1; }
+  .what { line-height: 1.45; }
+  .kind { display: inline-block; margin-right: .5rem; padding: .05rem .55rem; border-radius: 6px; background: var(--chip); color: var(--muted); font-size: .78rem; font-weight: 600; }
+  .flow li.done .dot { border-color: var(--accent); background: var(--accent); }
+  .flow li.done .kind { background: var(--accent); color: var(--ground); }
+  .flow li.done .what { font-weight: 600; }
+  @keyframes step-in { from { opacity: 0; transform: translateY(6px); } }
+  @media (max-width: 520px) { .flow { padding: 20px; } .flow li { grid-template-columns: 4.3rem 14px 1fr; gap: 10px; } .flow li:not(:last-child)::after { left: calc(4.3rem + 10px + 6px); } }
 
-  /* The saving: two bars, to scale, labelled as the example they are. */
-  .savings dl { margin: 3rem 0 1.5rem; display: grid; gap: 28px; }
-  .row dt { font-weight: 600; margin-bottom: .6rem; }
-  .row dd { margin: 0; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .bar { display: block; height: 18px; width: calc(var(--share) * min(640px, 100%)); min-width: 24px; border-radius: 999px; background: var(--chip); }
-  .row:last-child .bar { background: var(--accent); }
-  .row .amount { font-family: var(--display); font-weight: 700; font-size: 1.8rem; font-variant-numeric: tabular-nums; }
-  .per { color: var(--muted); }
-  .note { color: var(--muted); font-size: .95rem; max-width: 40rem; margin: 0; }
-
-  .trust .points { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; margin-top: 2.5rem; }
-  .trust .points div { border-top: 1px solid var(--line); padding-top: 1.2rem; }
-  .trust .points p { color: var(--muted); margin: 0; }
+  /* Time and money: two plain statements, then three facts in big type. */
+  .pillars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-top: 2.5rem; }
+  @media (max-width: 720px) { .pillars { grid-template-columns: 1fr; gap: 28px; } }
+  .pillars div { border-top: 2px solid var(--accent); padding-top: 1.2rem; }
+  .pillars h3 { font-size: 1.5rem; }
+  .pillars p { color: var(--muted); margin: 0; font-size: 1.1rem; }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin: 4.5rem 0 0; }
+  @media (max-width: 720px) { .facts { grid-template-columns: 1fr; gap: 24px; } }
+  .facts dt { font-family: var(--display); font-weight: 800; font-size: clamp(3rem, 7vw, 5rem); line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .facts dd { margin: .6rem 0 0; color: var(--muted); max-width: 18rem; }
 
   .faq { max-width: 760px !important; }
   details { border-bottom: 1px solid var(--line); }
@@ -243,5 +268,5 @@ const most = Math.max(...s.savings.rows.map((r) => r.value));
   .final h2 { font-size: clamp(2.4rem, 6.5vw, 5rem); max-width: 14ch; }
   .final p { color: var(--muted); font-size: 1.15rem; max-width: 34rem; margin: 0 0 2rem; }
 
-  @media (prefers-reduced-motion: reduce) { .pill { transition: none; } .pill:hover { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .pill, .tabs button { transition: none; } .pill:hover { transform: none; } .flow li { animation: none; } }
 </style>
