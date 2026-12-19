@@ -16,7 +16,7 @@ const s = t(lang);
 const other = lang === 'es' ? '/en/' : '/';
 const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
 ---
-<Base lang={lang} alternate={other} toAppWhenSignedIn>
+<Base lang={lang} alternate={other} toAppWhenSignedIn describesSite>
   <SiteHeader lang={lang} alternate={other} />
 
   <main id="contenido">
