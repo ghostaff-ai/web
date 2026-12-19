@@ -1,6 +1,6 @@
 ---
 import '@fontsource-variable/rubik';
-import { t, type Lang } from '../i18n/strings';
+import { t, CONTACT, type Lang } from '../i18n/strings';
 interface Props {
   lang: Lang;
   /** Path of this page in the other language, for the switcher and hreflang; omit when there is none. */
@@ -11,13 +11,38 @@ interface Props {
   noindex?: boolean;
   /** Sends someone already signed in to the app straight into it (the home pages). */
   toAppWhenSignedIn?: boolean;
+  /** Tells search engines who runs the site and what it is called (the home pages): schema.org's
+   *  Organization and WebSite, which Google reads for the site's name and logo in its results. */
+  describesSite?: boolean;
 }
-const { lang, alternate, title, noindex = false, toAppWhenSignedIn = false } = Astro.props;
+const { lang, alternate, title, noindex = false, toAppWhenSignedIn = false, describesSite = false } = Astro.props;
 const s = t(lang);
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname, site).href;
 const other = lang === 'es' ? 'en' : 'es';
 const pageTitle = title ? `${title} — Ghostaff` : s.title;
+const siteData = describesSite && {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': new URL('/#organization', site).href,
+      name: 'Ghostaff',
+      url: site.href,
+      logo: new URL('/logo.png', site).href,
+      email: CONTACT,
+      description: s.description,
+    },
+    {
+      '@type': 'WebSite',
+      '@id': new URL('/#website', site).href,
+      name: 'Ghostaff',
+      url: site.href,
+      inLanguage: ['es', 'en'],
+      publisher: { '@id': new URL('/#organization', site).href },
+    },
+  ],
+};
 ---
 <!doctype html>
 <html lang={lang}>
@@ -63,6 +88,7 @@ const pageTitle = title ? `${title} — Ghostaff` : s.title;
     <meta property="og:image" content={new URL('/og.png', site).href} />
     <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_GB'} />
     <meta name="twitter:card" content="summary_large_image" />
+    {siteData && <script type="application/ld+json" set:html={JSON.stringify(siteData)} />}
   </head>
   <body>
     <a class="skip" href="#contenido">{s.skip}</a>
