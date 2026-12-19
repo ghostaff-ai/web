@@ -1,5 +1,5 @@
 ---
-import { APP_SIGN_IN, t, type Lang } from '../i18n/strings';
+import { APP_SIGN_IN, START, t, type Lang } from '../i18n/strings';
 interface Props {
   lang: Lang;
   /** Path of this page in the other language; the switcher goes to the other home page without it. */
@@ -21,7 +21,7 @@ const otherLang = lang === 'es' ? 'en' : 'es';
       <span class="long">{s.otherLang}</span><span class="short" aria-hidden="true">{otherLang.toUpperCase()}</span>
     </a>
     <a href={APP_SIGN_IN}>{s.signIn}</a>
-    <a class="pill small" href={`${home}#contacto`}>{s.cta}</a>
+    <a class="pill small" href={START[lang]}>{s.cta}</a>
   </nav>
 </header>
 
