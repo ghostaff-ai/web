@@ -1,0 +1,259 @@
+---
+// The hero and the story under it, played by the scroll: the camera goes down a
+// glass tower at dusk, rendered in Blender (docs/tower.md). On each floor an
+// agent works, its screen beside it shows the work, and the floor's lights come
+// on when it is done; then the camera pulls back and the owner's phone sums it up.
+// src/scripts/story.ts plays it. Without scripts, under reduced motion or with
+// Data Saver on it is a plain block: the hero over the first frame, then the four
+// screens and the phone.
+import { t, CONTACT, type Lang } from '../i18n/strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang);
+const st = s.story;
+const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
+// Top to bottom, as the camera finds them. lift: the floor number shown like a
+// lift's display; done: share of the floor's hold when the agent finishes (the
+// render switches its lights on then too, render/scene.py DONE_AT).
+const floors = [
+  { key: 'books', ghost: 'finanzas', lift: '3', done: .6 },
+  { key: 'desk', ghost: 'secretaria', lift: '2', done: .6 },
+  { key: 'social', ghost: 'redes', lift: '1', done: .55 },
+  { key: 'stock', ghost: 'base', lift: '0', done: .6 },
+] as const;
+const icon = {
+  mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
+  bank: '<path d="M3 10 12 4l9 6M5 10v8m5-8v8m4-8v8m5-8v8M3 20h18"/>',
+  doc: '<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  down: '<path d="M12 5v14m-6-6 6 6 6-6"/>',
+};
+const digits = [...'0123456789'];
+---
+<section class="story" aria-labelledby="hero-title">
+  <div class="stage night">
+    <picture class="poster">
+      <source media="(min-width: 980px) and (min-aspect-ratio: 6/5)" srcset="/tower/desktop/f000.webp" width="1920" height="1080" />
+      <img src="/tower/mobile/f000.webp" alt={st.picture} width="900" height="1600" fetchpriority="high" />
+    </picture>
+    <canvas class="film" aria-hidden="true"></canvas>
+    <div class="shade" aria-hidden="true"></div>
+
+    <div class="hero">
+      <h1 id="hero-title">{s.hero.title}</h1>
+      <p>{s.hero.line}</p>
+      <div class="actions">
+        <a class="pill" href={mail}>{s.cta}</a>
+        <a class="pill soft" href="#como-trabajamos">{s.hero.secondary}</a>
+      </div>
+      <p class="hint" aria-hidden="true">{st.hint}<i></i></p>
+    </div>
+
+    <svg class="lines" aria-hidden="true">{floors.map(() => <><line /><circle r="3" /></>)}</svg>
+    <div class="spots" aria-hidden="true">
+      {floors.map((f) => <span class="spot"><b><svg viewBox="0 0 24 24" set:html={icon.check} />{st[f.key].time}</b></span>)}
+    </div>
+    <div class="hud" aria-hidden="true">
+      <div class="clock">
+        {[0, 1, 2, 3, 4].map((i) => i === 2 ? <span class="colon">:</span> : <span class="dg"><i>{digits.map((d) => <span>{d}</span>)}</i></span>)}
+      </div>
+      <p class="where"><span class="lift"><svg viewBox="0 0 24 24" set:html={icon.down} /><span class="lift-n"></span></span><b class="dept"></b></p>
+    </div>
+    <div class="say" aria-hidden="true">{floors.map((f) => <p>{st[f.key].title}</p>)}</div>
+
+    <h2 class="visually-hidden">{st.label}</h2>
+    <div class="panels">
+      {floors.map((f) => {
+        const x = st[f.key];
+        return (
+          <article class="panel" aria-label={x.name} data-done={f.done} data-time={x.time} data-lift={f.lift} data-name={x.name}>
+            <header>
+              <img src={`/ghosts/${f.ghost}.png`} alt="" width="34" height="34" decoding="async" />
+              <b>{x.name}</b>
+              <span class="state"><i></i><svg viewBox="0 0 24 24" set:html={icon.check} /><span class="w">{st.working}</span><span class="d">{x.state}</span></span>
+            </header>
+            {f.key === 'books' && (
+              <>
+                <div class="row" data-at="0"><svg viewBox="0 0 24 24" set:html={icon.mail} /><div><b>{st.books.mail}</b><small>{st.books.amount}</small></div></div>
+                <div class="row" data-at=".35"><svg viewBox="0 0 24 24" set:html={icon.bank} /><div><b>{st.books.bank}</b></div><span class="ok"><svg viewBox="0 0 24 24" set:html={icon.check} /></span></div>
+              </>
+            )}
+            {f.key === 'desk' && (
+              <div class="chat">
+                <p data-at="0">{st.desk.ask}</p>
+                <p class="out" data-at=".18"><span class="ty" data-type=".18 .45"><span class="full">{st.desk.answer}</span><span class="now"></span></span></p>
+              </div>
+            )}
+            {f.key === 'social' && (
+              <>
+                <div class="post" data-at="0">
+                  <img class="photo" src="/tower/photo.webp" alt={st.social.photo} width="1280" height="720" loading="lazy" decoding="async" />
+                  <p><span class="ty" data-type=".05 .4"><span class="full">{st.social.caption}</span><span class="now"></span></span></p>
+                </div>
+                <div class="row" data-at=".5"><div><b>{st.social.ask}</b></div><span class="go">{st.social.yes}</span></div>
+              </>
+            )}
+            {f.key === 'stock' && (
+              <div class="chat">
+                <p class="out" data-at="0"><span class="ty" data-type="0 .22"><span class="full">{st.stock.ask}</span><span class="now"></span></span></p>
+                <p class="file" data-at=".38"><svg viewBox="0 0 24 24" set:html={icon.doc} />{st.stock.file}</p>
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </div>
+
+    <p class="end">{st.end}</p>
+    <div class="phone" role="group" aria-label={st.phone.label}>
+      <p class="from"><img src="/ghosts/base.png" alt="" width="32" height="32" decoding="async" /><b>{st.phone.from}</b><time>{st.phone.time}</time></p>
+      <p class="msg">{st.phone.body}</p>
+      <ul>{floors.map((f) => <li><time>{st[f.key].time}</time>{st[f.key].did}</li>)}</ul>
+      <p class="acts" aria-hidden="true"><span>{st.phone.look}</span><span>{st.phone.yes}</span></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { mountStory } from '../scripts/story';
+
+  const story = document.querySelector<HTMLElement>('.story');
+  if (story) mountStory(story);
+</script>
+
+<style>
+  /* Always night: the render is a tower at dusk, whatever the visitor's theme. */
+  .stage { position: relative; overflow: hidden; --pad: 16px; }
+  .poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .film { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+  .hero, .end, .say p, .hud { color: #fff; text-shadow: 0 2px 24px #070912; }
+
+  /* The plain block (no script, reduced motion, Data Saver): the hero over the first frame, then the screens and the phone. */
+  .poster { position: absolute; inset: 0 0 auto; height: 100svh; }
+  .poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0c0d1300 50%, var(--ground)); }
+  .hero { position: relative; min-height: 100svh; box-sizing: border-box; padding: 112px 20px 4rem; text-align: center; }
+  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2.3rem, 5.4vw, 4.25rem); line-height: 1.02; letter-spacing: -.02em; max-width: 15ch; margin: 0 auto; text-wrap: balance; }
+  .hero > p { font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.5; max-width: 44ch; margin: 1rem auto 1.4rem; text-wrap: pretty; }
+  .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 0 1.4rem; border-radius: 999px; background: var(--accent); color: #14151c; font-weight: 600; text-decoration: none; text-shadow: none; touch-action: manipulation; }
+  .pill.soft { background: #ffffffd9; color: #14151c; }
+  .pill:hover { filter: brightness(1.06); }
+  .hint { display: none; }
+  .lines, .spots, .hud, .say, .shade { display: none; }
+  .panels { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  .end { position: relative; font-family: var(--display); font-weight: 700; font-size: clamp(1.9rem, 3.4vw, 2.9rem); line-height: 1.05; text-align: center; margin: 5rem 16px 1.5rem; }
+  .phone { position: relative; margin: 0 auto 5rem; }
+
+  /* The agent's screen: the work itself, step by step as you scroll. */
+  .panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; padding: 14px; border-radius: 22px; background: color-mix(in srgb, var(--ground) 96%, transparent); color: var(--ink); box-shadow: 0 30px 70px #0c0d1373, inset 0 0 0 1px #ffffff14; font-size: 15px; line-height: 1.4; }
+  .panel svg, .spot svg, .lift svg, .phone svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .panel header { display: flex; align-items: center; gap: 10px; padding: 0 2px 4px; }
+  .panel header img { width: 34px; height: 34px; flex: none; object-fit: contain; }
+  .state { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .state i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: blink 1.2s ease-in-out infinite; }
+  .state svg { width: 16px; height: 16px; }
+  .state svg, .state .d { display: none; }
+  .panel.done .state, .story:not(.live) .state { color: var(--accent); }
+  .panel.done .state i, .panel.done .state .w, .story:not(.live) .state i, .story:not(.live) .state .w { display: none; }
+  .panel.done .state svg, .panel.done .state .d, .story:not(.live) .state svg, .story:not(.live) .state .d { display: inline-block; }
+  .panel p { margin: 0; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--chip); }
+  .row > div { flex: 1; }
+  .row b { display: block; font-weight: 600; }
+  .row small { display: block; color: var(--muted); font-size: 13px; }
+  .row > svg { color: var(--muted); }
+  .ok { display: flex; color: var(--accent); }
+  .ok svg { width: 16px; height: 16px; }
+  .chat { display: grid; gap: 6px; padding: 2px 0; }
+  .chat p { max-width: 86%; padding: 8px 12px; border-radius: 16px 16px 16px 6px; background: var(--line); justify-self: start; }
+  .chat .out { justify-self: end; border-radius: 16px 16px 6px 16px; background: var(--accent); color: #14151c; }
+  .chat .file { display: flex; align-items: center; gap: 8px; }
+  .ty { display: grid; }
+  .ty > span { grid-area: 1 / 1; }
+  .live .ty .full { visibility: hidden; }
+  .story:not(.live) .ty .now { display: none; }
+  .typing::after { content: ''; display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -.18em; background: currentColor; animation: blink .9s steps(1) infinite; }
+  .post { display: grid; gap: 10px; padding: 10px; border-radius: 14px; background: var(--chip); }
+  .photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 60%; border-radius: 10px; }
+  .go { padding: 8px 14px; border-radius: 999px; background: var(--accent); color: #14151c; font-weight: 600; font-size: 14px; }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  /* The owner's phone. */
+  .phone { width: min(300px, calc(100% - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 44px 18px 18px; border-radius: 40px; background: var(--ground); box-shadow: 0 30px 60px #0c0d1366, inset 0 0 0 2px var(--line); }
+  .phone::before { content: ''; position: absolute; left: 50%; top: 14px; width: 90px; height: 24px; border-radius: 999px; background: #000; translate: -50% 0; }
+  .phone p { margin: 0; }
+  .from { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .from img { width: 32px; height: 32px; object-fit: contain; }
+  .from b { color: var(--ink); }
+  .from time { margin-left: auto; }
+  .msg { background: var(--surface); border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.4; }
+  .phone ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+  .phone li { display: flex; gap: 8px; }
+  .phone li time { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .acts { margin-top: auto !important; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+  .acts span { min-height: 44px; border-radius: 999px; display: grid; place-items: center; font-weight: 600; background: var(--chip); }
+  .acts span + span { background: var(--accent); color: #14151c; }
+
+  /* Live: a tall section whose stage sticks while the scroll plays it (src/scripts/story.ts). */
+  .story.live { height: 1000svh; }
+  .live .stage { position: sticky; top: 0; height: 100svh; background: #1d2333; }
+  .live .poster { height: 100%; }
+  .live .poster::after { content: none; }
+  .live.playing .poster { visibility: hidden; }
+  .live.playing .film { display: block; }
+  .live .hero { position: absolute; inset: 96px 0 auto; min-height: 0; padding: 0 20px; }
+  .live .hint { display: grid; justify-items: center; gap: 8px; margin: 28px auto 0; font-size: 14px; color: #ffffffb3; }
+  .hint i { width: 2px; height: 30px; border-radius: 2px; background: #ffffff33; overflow: hidden; position: relative; }
+  .hint i::after { content: ''; position: absolute; inset: 0; background: #fff; animation: drop 1.8s ease-in-out infinite; }
+  @keyframes drop { from { translate: 0 -100%; } to { translate: 0 100%; } }
+
+  .live .shade { display: block; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(180deg, #0c0d13e6 0, #0c0d13a6 24%, #0c0d1300 44%); }
+  .live.side .shade { background: linear-gradient(90deg, #0c0d13d9 0, #0c0d138c 27%, #0c0d1300 50%, #0c0d1300 66%, #0c0d1359); }
+
+  /* The time and the floor, like the display in a lift. */
+  .live .hud { display: block; position: absolute; left: var(--pad); top: 92px; opacity: 0; pointer-events: none; }
+  .clock { display: flex; font: 600 clamp(72px, 7.4vw, 120px) / 1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .dg { display: block; height: 1em; overflow: hidden; }
+  .dg i { display: block; font-style: normal; transition: translate .7s cubic-bezier(.7, 0, .2, 1); }
+  .dg i span { display: block; height: 1em; }
+  .colon { padding: 0 .02em; translate: 0 -.06em; }
+  .where { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; font-size: 17px; }
+  .lift { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px; border-radius: 8px; background: #0c0d13; color: var(--accent); font: 600 17px var(--display); box-shadow: inset 0 0 0 1px #ffffff2e; text-shadow: none; }
+  .lift svg { width: 14px; height: 14px; stroke-width: 2.4; }
+  .live .say { display: grid; position: absolute; left: var(--pad); bottom: 56px; width: min(440px, 32vw); pointer-events: none; }
+  .say p { grid-area: 1 / 1; align-self: end; opacity: 0; margin: 0; font: 700 clamp(40px, 4.4vw, 64px) / 1.05 var(--display); letter-spacing: -.01em; }
+  .live:not(.side) .hud { right: 16px; top: 74px; display: flex; align-items: center; gap: 14px; }
+  .live:not(.side) .clock { font-size: 44px; }
+  .live:not(.side) .where { margin: 0; font-size: 15px; gap: 8px; }
+  .live:not(.side) .lift { height: 30px; font-size: 15px; }
+  .live:not(.side) .say { right: 16px; bottom: auto; top: var(--say-top, 132px); width: auto; }
+  .live:not(.side) .say p { align-self: start; font-size: clamp(28px, 7vw, 40px); }
+
+  /* Where the agent is working, and the line to its screen. */
+  .live .lines { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .lines line { stroke: #fff; stroke-width: 1.5; opacity: 0; }
+  .lines circle { fill: #fff; opacity: 0; }
+  .live .spots { display: block; }
+  .spot { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+  .spot::before { content: ''; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px #fff, 0 4px 14px #0c0d1366; }
+  .spot::after { content: ''; position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; animation: ping 1.8s ease-out infinite; }
+  .spot b { position: absolute; left: 18px; top: -14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; padding: 4px 10px 4px 8px; border-radius: 999px; background: #101119f2; color: #ecedf3; font: 600 13px / 20px var(--body); opacity: 0; }
+  .spot b svg { width: 15px; height: 15px; color: var(--accent); }
+  @keyframes ping { from { scale: .5; opacity: 1; } to { scale: 1.5; opacity: 0; } }
+
+  .live .panels { display: block; position: static; max-width: none; padding: 0; }
+  .live .panel { position: absolute; left: 0; top: 0; width: 320px; opacity: 0; will-change: transform, opacity; }
+  .live:not(.side) .panel { width: min(420px, calc(100% - 24px)); padding: 12px; gap: 6px; font-size: 14px; }
+  .live:not(.side) .photo { aspect-ratio: 21 / 9; }
+  .live .panel:not(.all) [data-at]:not(.in) { display: none; }
+  .live [data-at].in { animation: rise .3s ease-out both; }
+  @keyframes rise { from { opacity: 0; translate: 0 8px; } }
+
+  /* The wide shot and the phone. */
+  .live .end { position: absolute; left: max(32px, calc(50% - 640px)); top: 50%; translate: 0 -50%; width: min(360px, 30vw); margin: 0; text-align: left; opacity: 0; }
+  .live .phone { position: absolute; right: max(32px, calc(50% - 600px)); top: 50%; width: 300px; height: min(600px, 86svh); margin: 0; translate: 0 -50%; opacity: 0; }
+  @media (max-width: 760px) {
+    .live .end { left: 20px; right: 20px; top: 84px; translate: none; width: auto; text-align: center; }
+    .live .phone { left: 50%; right: auto; top: auto; bottom: 16px; translate: -50% 0; width: min(320px, calc(100% - 32px)); height: auto; max-height: 62svh; border-radius: 32px; }
+  }
+</style>

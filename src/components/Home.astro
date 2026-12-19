@@ -1,80 +1,25 @@
 ---
 // The landing page: automation for small companies, delivered on Ghostaff
-// (web plan in ghostaff-ai/app, docs/plans/ideas/web.md, «The page»). Six blocks:
-// hero, the four steps, the agents at work, time and money, a short FAQ, and who
-// we are with the final call. Under the hero, a story the scroll plays: a
-// Monday's work arriving, the agents doing it over an AI-made film of two of the
-// app's ghosts, and the owner's phone (src/scripts/story.ts, docs/film.md).
+// (web plan in ghostaff-ai/app, docs/plans/ideas/web.md, «The page»). The hero and
+// the story under it, played by the scroll down a tower rendered in Blender
+// (Story.astro, docs/tower.md); then the four steps, the agents at work, time and
+// money, a short FAQ, and who we are with the final call.
 import Base from '../layouts/Base.astro';
 import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
+import Story from './Story.astro';
 import { t, CONTACT, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = t(lang);
 const other = lang === 'es' ? '/en/' : '/';
 const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
-// Frames in public/film/desk/, cut from the Higgsfield clip (docs/film.md).
-const FILM_FRAMES = 61;
 ---
 <Base lang={lang} alternate={other} toAppWhenSignedIn>
   <SiteHeader lang={lang} alternate={other} />
 
   <main id="contenido">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title">{s.hero.title}</h1>
-        <p>{s.hero.line}</p>
-        <div class="actions">
-          <a class="pill" href={mail}>{s.cta}</a>
-          <a class="quiet" href="#como-trabajamos">{s.hero.secondary}</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="story" data-film="desk" data-frames={FILM_FRAMES} aria-labelledby="story-title">
-      <h2 id="story-title" class="visually-hidden">{s.story.label}</h2>
-      <div class="story-stage">
-        <div class="beats">
-          {s.story.beats.map(([title, line]) => (
-            <div class="beat"><p class="beat-title">{title}</p><p>{line}</p></div>
-          ))}
-        </div>
-        <div class="scene">
-          <div class="film-card">
-            <img src="/film/desk/0001.webp" alt={s.story.film} width="1280" height="720" decoding="async" fetchpriority="high" />
-            <canvas aria-hidden="true"></canvas>
-          </div>
-          <ul class="notes">
-            {s.story.notes.map(([from, text, time, done]) => (
-              <li class="note">
-                <span class="from">{from}</span>
-                <span class="in">{text}</span>
-                <span class="out"><span class="tick" aria-hidden="true"></span><time>{time}</time> {done}</span>
-              </li>
-            ))}
-          </ul>
-          <div class="phone night">
-            <p class="phone-from">
-              <img src="/ghosts/base.png" alt="" width="32" height="32" decoding="async" />
-              <strong>{s.story.phone.from}</strong>
-              <time>{s.story.phone.time}</time>
-            </p>
-            <p class="phone-body">{s.story.phone.body}</p>
-            <div class="phone-done" aria-hidden="true">
-              <p>{s.story.phone.done}</p>
-              <ul>
-                {s.story.notes.slice(0, -1).map(([, , time, done]) => (
-                  <li><span class="tick"></span><time>{time}</time> {done}</li>
-                ))}
-              </ul>
-            </div>
-            <p class="phone-actions" aria-hidden="true"><span>{s.story.phone.look}</span><span class="yes">{s.story.phone.yes}</span></p>
-          </div>
-          <p class="example">{s.story.example}</p>
-        </div>
-      </div>
-    </section>
+    <Story lang={lang} />
 
     <section id="como-trabajamos" class="steps" aria-labelledby="steps-title">
       <div class="intro">
@@ -170,8 +115,6 @@ const FILM_FRAMES = 61;
 </Base>
 
 <script>
-  import { mountStory } from '../scripts/story';
-
   // The agents' tabs: one department's work at a time; arrows move between them.
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tabs [role="tab"]')];
   const select = (next: HTMLButtonElement) => {
@@ -194,93 +137,21 @@ const FILM_FRAMES = 61;
     });
   });
 
-  // The story plays with the scroll; under reduced motion (and without scripts)
-  // it is a plain block: the picture, what the agents did, and the phone.
-  const story = document.querySelector<HTMLElement>('.story');
-  if (story) mountStory(story);
 </script>
 
 <style>
   .pill { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box; background: var(--ink); color: var(--ground); padding: 0 1.6rem; border-radius: 999px; text-decoration: none; font-weight: 600; touch-action: manipulation; transition: transform .2s; }
   .pill:hover { transform: translateY(-1px); }
-  .quiet { color: var(--muted); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line); min-height: 48px; display: inline-flex; align-items: center; }
-  .quiet:hover { color: var(--ink); }
 
   h2 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 1rem; text-wrap: balance; }
   h3 { font-family: var(--display); font-weight: 600; font-size: 1.2rem; margin: 0 0 .35rem; }
   p { line-height: 1.55; }
   .intro p { color: var(--muted); font-size: 1.15rem; max-width: 36rem; margin: 0; }
 
-  /* The hero: the one bold moment. Huge type, left-aligned; the film's card peeks in under it. */
-  .hero { position: relative; display: grid; align-content: end; min-height: 62svh; padding: 120px max(16px, env(safe-area-inset-right)) 3rem max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
-  .hero-copy { position: relative; max-width: 1100px; width: 100%; margin: 0 auto; }
-  h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, min(7vw, 9.5vh), 6rem); line-height: .95; letter-spacing: -.035em; margin: 0 0 1.2rem; max-width: 13ch; text-wrap: balance; }
-  .hero-copy > p { color: var(--muted); font-size: clamp(1.05rem, 1.8vw, 1.3rem); max-width: 34rem; margin: 0 0 1.6rem; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
 
-  /* The story. Without scripts or under reduced motion it is a plain block; with
-     them (.live) it is a tall section whose stage sticks while the scroll plays it
-     (src/scripts/story.ts sets the moving parts' starting points). */
-  .beats { display: grid; gap: 1.2rem; margin-bottom: 2.5rem; }
-  .beat-title { font-family: var(--display); font-weight: 700; font-size: clamp(1.8rem, 4.4vw, 3.2rem); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 .4rem; text-wrap: balance; }
-  .beat p:not(.beat-title) { color: var(--muted); font-size: 1.1rem; margin: 0; }
-  .scene { position: relative; display: grid; gap: 24px; justify-items: center; }
-  .film-card { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 40px 120px -40px #000c; }
-  .film-card img, .film-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-  .film-card canvas { opacity: 0; }
-  .story.playing .film-card canvas { opacity: 1; }
-  .notes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; width: 100%; }
-  .note { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 18px 40px -24px #0008; font-size: .92rem; line-height: 1.35; }
-  .from { font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .out { color: var(--muted); }
-  .out time { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; margin-right: .2rem; }
-  .tick { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent); margin-right: .45rem; vertical-align: .05rem; }
-  .phone { position: relative; display: flex; flex-direction: column; width: min(300px, 100%); box-sizing: border-box; padding: 44px 16px 18px; border-radius: 40px; border: 1px solid var(--line); box-shadow: 0 40px 100px -30px #000d, inset 0 0 0 7px #ffffff0d; }
-  .phone p { margin: 0; }
-  .phone::before { content: ''; position: absolute; top: 14px; left: 50%; translate: -50% 0; width: 84px; height: 22px; border-radius: 999px; background: #000; }
-  .phone-from { display: flex; align-items: center; gap: 8px; font-size: .95rem; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-  .phone-from time { margin-left: auto; color: var(--muted); font-size: .8rem; }
-  .phone-body { margin: 14px 0 !important; padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: var(--chip); line-height: 1.45; font-size: .9rem; }
-  .phone-done > p { font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px !important; }
-  .phone-done ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: .8rem; color: var(--muted); }
-  .phone-done time { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
-  .phone .phone-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 16px; }
-  .phone-actions span { flex: 1; text-align: center; padding: .65rem; border-radius: 999px; border: 1px solid var(--line); font-size: .85rem; }
-  .phone-actions .yes { background: var(--ink); color: var(--ground); border-color: var(--ink); font-weight: 600; }
-  .example { justify-self: end; margin: 0; font-size: .75rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 
-  .story.live { max-width: none; padding: 0; height: 520svh; }
-  .live .story-stage { position: sticky; top: 0; height: 100svh; display: grid; grid-template-rows: auto 1fr; padding: 84px 16px 20px; box-sizing: border-box; overflow: hidden; perspective: 1200px; }
-  .live .beats { position: relative; display: block; width: 100%; max-width: 1100px; margin: 0 auto; height: clamp(6.5rem, 15vh, 9rem); }
-  .live .beat { position: absolute; inset: 0 auto auto 0; }
-  .live .scene { display: block; width: 100%; max-width: 1100px; margin: 0 auto; min-height: 0; }
-  .live .film-card { position: absolute; left: 50%; top: 50%; width: min(760px, 70%, calc((100svh - 300px) * 16 / 9)); translate: -50% -50%; transform-origin: 50% 0; }
-  .live .notes { display: block; position: absolute; inset: 0; }
-  .live .note { position: absolute; width: 250px; }
-  .live .note:nth-child(1) { left: 0; top: 6%; }
-  .live .note:nth-child(2) { right: 0; top: 12%; }
-  .live .note:nth-child(3) { left: 2%; top: 60%; }
-  .live .note:nth-child(4) { right: 2%; top: 66%; }
-  .live .note:nth-child(5) { left: 50%; bottom: 0; translate: -50% 0; }
-  .live .note > .in, .live .note > .out { grid-area: 2 / 1; }
-  /* --done goes 0 → 1 as the agent finishes the note: the border turns to the accent. */
-  .live .note { --done: 0; border-color: color-mix(in srgb, var(--accent) calc(var(--done) * 100%), var(--line)); }
-  .live .phone { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: auto; height: min(600px, 100%); aspect-ratio: 9 / 18.5; overflow: hidden; }
-  .live .example { position: absolute; right: 0; bottom: 0; }
-  @media (max-width: 720px) {
-    .story.live { height: 460svh; }
-    .live .film-card { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; }
-    .live .note { width: 64%; font-size: .85rem; padding: 10px 12px; }
-    .live .note:nth-child(1) { left: 0; top: 0; }
-    .live .note:nth-child(2) { right: 0; left: auto; top: 13%; }
-    .live .note:nth-child(3) { left: 0; top: auto; bottom: 13%; }
-    .live .note:nth-child(4) { right: 0; left: auto; top: auto; bottom: 0; }
-    .live .note:nth-child(5) { display: none; }
-    .live .example { right: auto; left: 0; }
-  }
-
-  section:not(.hero) { padding: 8rem 16px; max-width: 1100px; margin: 0 auto; scroll-margin-top: 64px; }
-  @media (max-width: 720px) { section:not(.hero) { padding: 5rem 16px; } }
+  section { padding: 8rem 16px; max-width: 1100px; margin: 0 auto; scroll-margin-top: 64px; }
+  @media (max-width: 720px) { section { padding: 5rem 16px; } }
 
   /* The four steps: a real sequence, so numbered; the last one is the promise. */
   .steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 48px; align-items: start; }

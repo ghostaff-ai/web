@@ -11,39 +11,47 @@ const es = {
   signIn: 'Entrar',
   ctaSubject: 'Quiero automatizar mi empresa',
   hero: {
-    title: 'Ponemos agentes de IA a trabajar en tu empresa.',
-    line: 'Vemos cómo trabajáis y automatizamos las tareas que se repiten. Ganas tiempo, ahorras dinero y solo pagas cuando lo notas.',
+    title: 'Agentes de IA para pymes.',
+    line: 'Vemos cómo trabajáis, automatizamos lo que se repite y solo pagas cuando notas el ahorro, en tiempo y en dinero.',
     secondary: 'Ver cómo trabajamos',
   },
-  // The story under the hero, played by the scroll: what arrives on a Monday,
-  // the agents doing it, and the owner's phone. Same examples as `agents`.
+  // The story under the hero, played by the scroll down a tower rendered in Blender
+  // (docs/tower.md): a Monday morning, one agent per floor, each with its screen.
   story: {
-    label: 'Un lunes en una empresa con Ghostaff',
-    example: 'Ejemplo',
-    // [big line, small line], one per moment
-    beats: [
-      ['Así empieza el lunes.', 'Correos, facturas, citas y mensajes. Todo a la vez.'],
-      ['Tus agentes se ponen con ello.', 'Cada uno en lo suyo, desde primera hora.'],
-      ['Y tú lo ves todo en el móvil.', 'Lo hecho, lo pendiente y lo que necesita tu sí.'],
-    ],
-    // [where it comes from, what arrives, when it was done, what the agent did]
-    notes: [
-      ['Correo', 'Factura de la luz: 214,30 €', '08:03', 'Archivada y cuadrada con el banco'],
-      ['Correo', '«¿Tenéis hueco esta semana?»', '09:40', 'Cita el jueves a las 10:00'],
-      ['Banco', 'Tres cobros sin conciliar', '08:20', 'Cuadrados con sus facturas'],
-      ['WhatsApp', 'Proveedor: albarán de diciembre', '08:45', 'Guardado en Proveedores'],
-      ['Redes', 'Toca publicar la oferta', '10:05', 'Borrador listo: espera tu sí'],
-    ],
+    label: 'Un lunes en una tienda con Ghostaff',
+    hint: 'Baja: un lunes con Ghostaff.',
+    picture:
+      'Una torre de oficinas de cristal al anochecer. En cuatro plantas iluminadas, un fantasma de Ghostaff trabaja: archiva una factura, atiende a un cliente, prepara una oferta y pide un albarán.',
+    working: 'Trabajando',
+    // One per floor, top to bottom. title: the line beside the screen; did: what the phone lists.
+    books: {
+      name: 'Contabilidad', time: '08:03', state: 'Hecho', title: 'Factura archivada.',
+      did: 'Factura de la luz archivada y cuadrada', mail: 'Factura de la luz', amount: '214,30 €', bank: 'Cuadra con el banco',
+    },
+    desk: {
+      name: 'Atención', time: '09:40', state: 'Hecho', title: 'Cliente atendido.',
+      did: 'Reparto apuntado: jueves, 10:00', ask: '¿Me lo traéis esta semana?', answer: 'Sí, el jueves a las 10:00.',
+    },
+    social: {
+      name: 'Marketing', time: '10:05', state: 'Espera tu sí', title: 'Oferta lista.',
+      did: 'Oferta de enero lista: espera tu sí', caption: '−20 % en conservas esta semana.', ask: '¿Publicamos?', yes: 'Sí',
+      photo: 'Latas de conserva sobre una mesa de estudio, con un fantasma de Ghostaff detrás.',
+    },
+    stock: {
+      name: 'Compras', time: '10:20', state: 'Hecho', title: 'Albarán guardado.',
+      did: 'Albarán de diciembre pedido y guardado', ask: '¿Nos mandas el albarán?', file: 'albaran-diciembre.pdf',
+    },
+    end: 'Y tú lo ves todo en el móvil.',
     phone: {
+      label: 'Resumen de Dirección en el móvil',
       from: 'Dirección',
-      time: '10:10',
-      body: 'Buenos días. Esta mañana tus agentes llevan 23 tareas hechas. Una necesita tu sí: la publicación de la oferta.',
-      done: 'Hecho esta mañana',
+      time: '10:30',
+      body: 'Buenos días. Esta mañana tus agentes llevan 23 tareas hechas. Una necesita tu sí: la oferta de enero.',
       look: 'Ver',
       yes: 'Sí, publicar',
     },
-    film: 'Dos fantasmas de Ghostaff ordenan las facturas de una mesa de oficina.',
   },
+
   steps: {
     title: 'Cómo trabajamos',
     body: 'Cuatro pasos. Tú no configuras nada.',
@@ -140,7 +148,6 @@ const es = {
   },
   footer: {
     rights: 'Ghostaff',
-    ai: 'Escenas hechas con IA.',
     contact: 'Contacto',
     privacy: 'Privacidad',
     terms: 'Términos',
@@ -165,35 +172,44 @@ const en: Strings = {
   signIn: 'Sign in',
   ctaSubject: 'I would like to automate my company',
   hero: {
-    title: 'We put AI agents to work in your company.',
-    line: 'We look at how you work and automate the tasks that repeat. You gain time, save money, and only pay once you notice it.',
+    title: 'AI agents for small companies.',
+    line: 'We look at how you work, automate what repeats, and you only pay once you notice the saving, in time and in money.',
     secondary: 'See how we work',
   },
   story: {
-    label: 'A Monday in a company with Ghostaff',
-    example: 'Example',
-    beats: [
-      ['This is how Monday starts.', 'Emails, invoices, bookings and messages. All at once.'],
-      ['Your agents get on with it.', 'Each one on its own job, from first thing.'],
-      ['And you see it all on your phone.', 'What’s done, what’s pending and what needs your yes.'],
-    ],
-    notes: [
-      ['Email', 'Electricity bill: €214.30', '08:03', 'Filed and matched with the bank'],
-      ['Email', '“Any time free this week?”', '09:40', 'Booked for Thursday at 10:00'],
-      ['Bank', 'Three payments not reconciled', '08:20', 'Matched with their invoices'],
-      ['WhatsApp', 'Supplier: December delivery note', '08:45', 'Saved under Suppliers'],
-      ['Social', 'Time to post the offer', '10:05', 'Draft ready: waiting for your yes'],
-    ],
+    label: 'A Monday in a shop with Ghostaff',
+    hint: 'Scroll down: a Monday with Ghostaff.',
+    picture:
+      'A glass office tower at dusk. On four lit floors a Ghostaff ghost is at work: filing an invoice, answering a customer, preparing an offer and asking for a delivery note.',
+    working: 'Working',
+    books: {
+      name: 'Accounts', time: '08:03', state: 'Done', title: 'Invoice filed.',
+      did: 'Electricity bill filed and matched', mail: 'Electricity bill', amount: '€214.30', bank: 'Matches the bank',
+    },
+    desk: {
+      name: 'Customer service', time: '09:40', state: 'Done', title: 'Customer answered.',
+      did: 'Delivery booked: Thursday, 10:00', ask: 'Can you bring it this week?', answer: 'Yes, on Thursday at 10:00.',
+    },
+    social: {
+      name: 'Marketing', time: '10:05', state: 'Waiting for your yes', title: 'Offer ready.',
+      did: 'January offer ready: waiting for your yes', caption: '20% off tinned food this week.', ask: 'Shall we post it?', yes: 'Yes',
+      photo: 'Tins of food on a studio table, with a Ghostaff ghost behind them.',
+    },
+    stock: {
+      name: 'Purchasing', time: '10:20', state: 'Done', title: 'Delivery note saved.',
+      did: 'December delivery note requested and saved', ask: 'Could you send us the delivery note?', file: 'delivery-note-december.pdf',
+    },
+    end: 'And you see it all on your phone.',
     phone: {
+      label: 'Management’s summary on the phone',
       from: 'Management',
-      time: '10:10',
-      body: 'Good morning. Your agents have done 23 tasks this morning. One needs your yes: posting the offer.',
-      done: 'Done this morning',
+      time: '10:30',
+      body: 'Good morning. Your agents have done 23 tasks this morning. One needs your yes: the January offer.',
       look: 'View',
       yes: 'Yes, post it',
     },
-    film: 'Two Ghostaff ghosts sort the invoices on an office desk.',
   },
+
   steps: {
     title: 'How we work',
     body: 'Four steps. You set up nothing.',
@@ -286,7 +302,6 @@ const en: Strings = {
   },
   footer: {
     rights: 'Ghostaff',
-    ai: 'Scenes made with AI.',
     contact: 'Contact',
     privacy: 'Privacy',
     terms: 'Terms',

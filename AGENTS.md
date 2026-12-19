@@ -15,7 +15,8 @@ Ghostaff's public website, ghostaff.ai: the landing page and the legal pages. Th
   while `LEGAL_PUBLISHED` (`src/legal/index.ts`) is `false`.
 - Deploys: every green `develop` here or in ghostaff-ai/app goes live at ghostaff.ai by itself
   (README.md, «Deploy»): a merge to `develop` is a release, so the site and `/app` must be ready to show.
-- The story under the hero (played by the scroll, over an AI-made film) is described in `docs/film.md`.
+- The story under the hero (played by the scroll down a tower rendered in Blender) is described in
+  `docs/tower.md`.
 - `pnpm dev` runs it locally (`astro dev --background` for agents; `astro dev stop` to end).
 - `develop` is where work lands, through pull requests; merge your own once checks are green.
 
