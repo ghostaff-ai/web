@@ -1,0 +1,198 @@
+---
+// The four steps, as a hand of cards. While the section holds still, the cards
+// fly in from the right one by one and land, a little tilted; as each lands its
+// small screen comes to life: the conversation, the plan's hours, the agents
+// switching on, the first month's saving counting up. Without scripts or under
+// reduced motion they are already on the table, every screen in its final state.
+import '@fontsource/anton';
+import { t, type Lang } from '../i18n/strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang);
+const st = s.steps;
+// The plan: hours a week each agent gives back. Same departments as the story.
+const plan = [
+  { ghost: 'finanzas', name: s.story.books.name, hours: 5 },
+  { ghost: 'secretaria', name: s.story.desk.name, hours: 4 },
+  { ghost: 'redes', name: s.story.social.name, hours: 3 },
+  { ghost: 'base', name: s.story.stock.name, hours: 2 },
+];
+const week = plan.reduce((n, p) => n + p.hours, 0);
+const most = Math.max(...plan.map((p) => p.hours));
+// The first month: four weeks of those hours, at 20 € an hour of office work.
+const month = { hours: week * 4, money: week * 4 * 20 };
+const locale = lang === 'es' ? 'es-ES' : 'en-GB';
+const euros = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always' });
+// Where each card ends up, tilted a little each way.
+const tilt = [-2, 1.5, -1, 2];
+---
+<section id="como-trabajamos" class="steps paper" aria-labelledby="steps-title" data-locale={locale}>
+  <div class="hold">
+    <div class="head">
+      <h2 id="steps-title">{st.title}</h2>
+      <p>{st.body}</p>
+    </div>
+    <ol class="deck">
+      {st.items.map(([title, body], i) => (
+        <li class="card landed" style={`--tilt: ${tilt[i]}deg`}>
+          <span class="n" aria-hidden="true">{i + 1}</span>
+          <h3>{title}</h3>
+          <div class="scr" aria-hidden="true">
+            {i === 0 && st.chat.map(([who, text]) => <p class={who === 'us' ? 'us' : 'in'}>{text}</p>)}
+            {i === 1 && (
+              <>
+                {plan.map((p) => (
+                  <div class="pl">
+                    <img src={`/ghosts/${p.ghost}.png`} alt="" width="26" height="26" loading="lazy" decoding="async" />
+                    <div>{p.name}<i><b style={`--w: ${(p.hours / most) * 100}%`}></b></i></div>
+                    <strong>{p.hours} h</strong>
+                  </div>
+                ))}
+                <div class="sum"><span>{st.week}</span><b>{week} h</b></div>
+              </>
+            )}
+            {i === 2 && plan.map((p) => (
+              <div class="on">
+                <img src={`/ghosts/${p.ghost}.png`} alt="" width="26" height="26" loading="lazy" decoding="async" />
+                <div>{p.name}</div>
+                <em><span>{st.setting}</span><span>{st.running}</span></em>
+              </div>
+            ))}
+            {i === 3 && (
+              <>
+                <small>{st.month}</small>
+                <div class="fig">
+                  <div><b data-to={month.hours} data-kind="hours">{month.hours} h</b><small>{st.hours}</small></div>
+                  <div><b data-to={month.money} data-kind="money">{euros.format(month.money)}</b><small>{st.money}</small></div>
+                </div>
+                <div class="pay"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" /></svg>{st.pay}</div>
+              </>
+            )}
+          </div>
+          <p>{body}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>('.steps');
+  if (section && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const cards = [...section.querySelectorAll<HTMLElement>('.card')];
+    const euros = new Intl.NumberFormat(section.dataset.locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always' });
+    const format = (el: HTMLElement, v: number) => { el.textContent = el.dataset.kind === 'money' ? euros.format(v) : `${v} h`; };
+    const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+    // A figure counts up from zero when its card lands.
+    const count = (el: HTMLElement) => {
+      const to = Number(el.dataset.to), t0 = performance.now();
+      const step = (now: number) => {
+        const k = clamp((now - t0) / 1200, 0, 1);
+        format(el, Math.round(to * (1 - (1 - k) ** 3)));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+
+    // Where each card lands, measured without its transform.
+    let slots: number[] = [];
+    const layout = () => {
+      cards.forEach((c) => { c.style.transform = 'none'; });
+      slots = cards.map((c) => c.getBoundingClientRect().left);
+      play();
+    };
+    const play = () => {
+      const r = section.getBoundingClientRect();
+      const q = clamp(-r.top / (section.offsetHeight - innerHeight), 0, 1);
+      cards.forEach((c, i) => {
+        const from = 0.04 + i * 0.2, t = ease(clamp((q - from) / 0.17, 0, 1));
+        const tilt = parseFloat(c.style.getPropertyValue('--tilt'));
+        c.style.transform = `translate3d(${(1 - t) * (innerWidth - slots[i] + 60)}px,${-Math.sin(t * Math.PI) * 40}px,0) rotate(${tilt + (1 - t) * 16}deg)`;
+        const landed = t >= 1;
+        if (landed !== c.classList.contains('landed')) {
+          c.classList.toggle('landed', landed);
+          if (landed) c.querySelectorAll<HTMLElement>('[data-to]').forEach(count);
+        }
+      });
+    };
+
+    section.classList.add('live');
+    cards.forEach((c) => {
+      c.classList.remove('landed');
+      c.querySelectorAll<HTMLElement>('[data-to]').forEach((el) => format(el, 0));
+    });
+    let raf = 0;
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; play(); }); }, { passive: true });
+    addEventListener('resize', layout);
+    layout();
+  }
+</script>
+
+<style>
+  .steps { position: relative; }
+  .hold { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: clamp(24px, 4svh, 40px); max-width: 1440px; margin: 0 auto; padding: 7rem max(5vw, 16px); box-sizing: border-box; }
+  h2 { font: 400 clamp(40px, 4.8vw, 76px) / .92 Anton, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .005em; max-width: 24ch; margin: 0; text-wrap: balance; }
+  .head p { margin: 12px 0 0; font-size: 18px; color: var(--muted); }
+
+  .deck { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 300px)); justify-content: center; align-items: stretch; align-self: start; gap: clamp(16px, 2.2vw, 32px); }
+  .card { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 16px; background: var(--violet); color: #fff; box-shadow: 6px 7px 0 var(--ink); transform: rotate(var(--tilt)); }
+  .card h3 { font: 400 clamp(26px, 2.2vw, 32px) / .95 Anton, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .01em; padding-right: 44px; margin: 0; }
+  .n { position: absolute; right: 16px; top: 12px; font: 400 44px / 1 Anton, Impact, sans-serif; color: #ffffff59; }
+  .card > p { margin: auto 0 0; font-size: 15px; line-height: 1.45; color: #ffffffe0; }
+
+  /* Each card's small screen. */
+  .scr { background: var(--surface); color: var(--ink); border-radius: 12px; padding: 12px; display: grid; gap: 8px; font-size: 14px; line-height: 1.35; box-shadow: inset 0 0 0 2px var(--ink); }
+  .scr p { margin: 0; }
+  .scr small { color: var(--muted); font-size: 12px; }
+  .in, .us { max-width: 88%; padding: 7px 11px; border-radius: 14px 14px 14px 4px; background: var(--line); }
+  .us { justify-self: end; border-radius: 14px 14px 4px 14px; background: var(--ink); color: var(--surface); }
+  .pl { display: grid; grid-template-columns: 26px minmax(0, 1fr) 34px; gap: 8px; align-items: center; }
+  .pl img, .on img { width: 26px; height: 26px; object-fit: contain; }
+  .pl i { display: block; height: 8px; border-radius: 5px; background: var(--line); margin-top: 4px; overflow: hidden; }
+  .pl i b { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--violet); transition: width .7s cubic-bezier(.3, .7, .2, 1); }
+  .landed .pl i b { width: var(--w); }
+  .pl:nth-child(2) i b { transition-delay: .1s; }
+  .pl:nth-child(3) i b { transition-delay: .2s; }
+  .pl:nth-child(4) i b { transition-delay: .3s; }
+  .pl strong { font: 600 15px var(--display); text-align: right; }
+  .sum { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--ink); padding-top: 8px; font-weight: 600; }
+  .sum b { font: 400 30px / 1 Anton, Impact, sans-serif; color: var(--violet); }
+  .on { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 10px; background: var(--chip); }
+  .on em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--muted); display: grid; }
+  .on em span { grid-area: 1 / 1; transition: opacity .2s; }
+  .on em span + span { opacity: 0; color: var(--violet); }
+  .landed .on em span:first-child { opacity: 0; }
+  .landed .on em span + span { opacity: 1; }
+  .on:nth-child(1) em span { transition-delay: .35s; }
+  .on:nth-child(2) em span { transition-delay: .75s; }
+  .on:nth-child(3) em span { transition-delay: 1.15s; }
+  .on:nth-child(4) em span { transition-delay: 1.55s; }
+  .fig { display: grid; gap: 6px; }
+  .fig div { display: flex; align-items: baseline; gap: 10px; background: var(--chip); border-radius: 10px; padding: 8px 10px; }
+  .fig b { flex: none; font: 400 34px / 1 Anton, Impact, sans-serif; color: var(--violet); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pay { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--ink); color: var(--surface); font-weight: 600; }
+  .pay svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Narrower screens: two by two. */
+  @media (max-width: 899px) {
+    .deck { grid-template-columns: repeat(2, minmax(0, 300px)); gap: 14px; }
+    .card { padding: 14px; gap: 8px; }
+    .n { font-size: 32px; right: 12px; }
+    .card h3 { font-size: clamp(20px, 4.6vw, 28px); padding-right: 28px; }
+    .card > p { font-size: 14px; margin-top: 0; }
+  }
+  @media (max-width: 520px) { .deck { grid-template-columns: minmax(0, 1fr); } }
+
+  /* Live: the section holds still while the cards fly in and land. */
+  .steps.live { height: 440svh; }
+  .live .hold { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: clamp(76px, 11svh, 104px) max(5vw, 16px) 24px; }
+  .live .card { will-change: transform; }
+  @media (max-width: 899px) {
+    .live .deck { grid-template-columns: repeat(2, minmax(0, 300px)); }
+  }
+  /* On phones all four must fit while the section holds: only the words, no screens. */
+  @media (max-width: 899px) and (max-height: 1100px) { .live .scr { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .pl i b, .on em span { transition: none; } }
+</style>
