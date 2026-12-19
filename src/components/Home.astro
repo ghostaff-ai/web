@@ -2,12 +2,13 @@
 // The landing page: automation for small companies, delivered on Ghostaff
 // (web plan in ghostaff-ai/app, docs/plans/ideas/web.md, «The page»). The hero and
 // the story under it, played by the scroll down a tower rendered in Blender
-// (Story.astro, docs/tower.md); then the four steps, the agents at work, time and
+// (Story.astro, docs/tower.md); then the four steps as cards (Steps.astro), the agents at work, time and
 // money, a short FAQ, and who we are with the final call.
 import Base from '../layouts/Base.astro';
 import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
 import Story from './Story.astro';
+import Steps from './Steps.astro';
 import { t, CONTACT, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -21,20 +22,7 @@ const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
   <main id="contenido">
     <Story lang={lang} />
 
-    <section id="como-trabajamos" class="steps" aria-labelledby="steps-title">
-      <div class="intro">
-        <h2 id="steps-title">{s.steps.title}</h2>
-        <p>{s.steps.body}</p>
-      </div>
-      <ol>
-        {s.steps.items.map(([title, body], i) => (
-          <li class={i === s.steps.items.length - 1 ? 'last' : undefined}>
-            <span class="n" aria-hidden="true">{i + 1}</span>
-            <div><h3>{title}</h3><p>{body}</p></div>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <Steps lang={lang} />
 
     <section id="agentes" class="agents" aria-labelledby="agents-title">
       <div class="intro">
@@ -153,18 +141,6 @@ const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
   section { padding: 8rem 16px; max-width: 1100px; margin: 0 auto; scroll-margin-top: 64px; }
   @media (max-width: 720px) { section { padding: 5rem 16px; } }
 
-  /* The four steps: a real sequence, so numbered; the last one is the promise. */
-  .steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 48px; align-items: start; }
-  .steps .intro { position: sticky; top: 96px; }
-  .steps ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
-  .steps li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 8px; padding: 0 0 3rem 1.5rem; position: relative; }
-  .steps li:last-child { padding-bottom: 0; }
-  .n { font-family: var(--display); font-weight: 800; font-size: 4.5rem; line-height: .8; color: var(--line); font-variant-numeric: tabular-nums; }
-  .steps li p { color: var(--muted); margin: 0; }
-  .steps li.last .n { color: var(--accent); }
-  .steps li.last h3 { font-size: 1.5rem; }
-  .steps li.last::before { content: ''; position: absolute; left: -2px; top: 0; bottom: 0; width: 3px; background: var(--accent); border-radius: 2px; }
-  @media (max-width: 800px) { .steps { grid-template-columns: 1fr; } .steps .intro { position: static; } .steps li { grid-template-columns: 3.5rem 1fr; } .n { font-size: 3rem; } }
 
   /* The agents at work: a department picker and one piece of its work, step by
      step, as it happens in the product: times, the kind of step, the result. */

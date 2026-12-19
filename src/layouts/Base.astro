@@ -71,11 +71,13 @@ const pageTitle = title ? `${title} — Ghostaff` : s.title;
 </html>
 <style is:global>
   /* Dark is the brand; light follows the visitor's system.
-     `.night` keeps a block dark in both (the phone in the agents block). */
+     `.night` keeps a block dark in both (the phone in the agents block, the tower's story);
+     `.paper` keeps one light in both (the four steps' cards). */
   :root {
     --ground: #0c0d13; --ink: #ecedf3; --muted: #9a9db0; --accent: #ff8a4c;
     --surface: #171922; --line: #2a2c38; --chip: #232533; --glow: #7a5cff33;
     --display: 'Rubik Variable', system-ui, sans-serif; --body: system-ui, sans-serif;
+    --violet: #6c4df5;
     color-scheme: dark;
   }
   @media (prefers-color-scheme: light) {
@@ -89,6 +91,11 @@ const pageTitle = title ? `${title} — Ghostaff` : s.title;
     --ground: #0c0d13; --ink: #ecedf3; --muted: #9a9db0; --accent: #ff8a4c;
     --surface: #171922; --line: #2a2c38; --chip: #232533;
     color-scheme: dark; background: var(--ground); color: var(--ink);
+  }
+  .paper {
+    --ground: #e4e2dc; --ink: #14151c; --muted: #3d3f4a; --accent: #ff8a4c;
+    --surface: #ffffff; --line: #ececf1; --chip: #f2f2f5;
+    color-scheme: light; background: var(--ground); color: var(--ink);
   }
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

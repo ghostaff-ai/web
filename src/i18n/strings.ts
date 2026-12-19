@@ -52,16 +52,32 @@ const es = {
     },
   },
 
+  // The four steps, as cards that land one by one (src/components/Steps.astro). Each card has a
+  // small screen; the department names come from `story`.
   steps: {
-    title: 'Cómo trabajamos',
+    title: 'De contarnos tu empresa a notar el ahorro.',
     body: 'Cuatro pasos. Tú no configuras nada.',
     items: [
-      ['Nos cuentas tu empresa', 'Una conversación para entender cómo trabajáis, qué herramientas usáis y en qué se os va el tiempo.'],
-      ['Te decimos qué automatizar', 'Un plan claro: qué tareas pueden hacer los agentes y cuánto te ahorras con cada una.'],
-      ['Lo ponemos en marcha', 'Montamos tus agentes sobre lo que ya usas: correo, documentos, banco y redes.'],
-      ['Pagas cuando notas el ahorro', 'Cuando los procesos ya funcionan y ves el ahorro, en dinero o en tiempo. Antes, no.'],
+      ['Nos cuentas tu empresa', 'Una conversación para ver cómo trabajáis y en qué se os va el tiempo.'],
+      ['Te decimos qué automatizar', 'Un plan claro: qué hace cada agente y cuánto tiempo te devuelve.'],
+      ['Lo ponemos en marcha', 'Sobre lo que ya usas: correo, WhatsApp, banco y redes. Sin cambiar de programas.'],
+      ['Pagas cuando notas el ahorro', 'Cuando ya funciona y lo ves, en tiempo o en dinero. Antes, no.'],
     ],
+    // [who writes, text]: the owner (in) or us (us)
+    chat: [
+      ['in', 'Somos cuatro: tienda, almacén y reparto.'],
+      ['in', 'Las facturas las apunto yo por la noche.'],
+      ['us', 'Apuntado. Te preparamos un plan.'],
+    ],
+    week: 'Cada semana',
+    setting: 'Preparando',
+    running: 'En marcha',
+    month: 'El primer mes',
+    hours: 'de rutina hecha por tus agentes',
+    money: 'en horas de oficina',
+    pay: 'Ahora empiezas a pagar',
   },
+
   agents: {
     title: 'Así trabajan tus agentes.',
     body: 'Un agente por departamento, con las herramientas que ya usáis. Hacen el trabajo de rutina y te preguntan solo lo que te toca decidir.',
@@ -211,15 +227,28 @@ const en: Strings = {
   },
 
   steps: {
-    title: 'How we work',
+    title: 'From telling us about your company to noticing the saving.',
     body: 'Four steps. You set up nothing.',
     items: [
-      ['You tell us about your company', 'One conversation to understand how you work, which tools you use and where your time goes.'],
-      ['We tell you what to automate', 'A clear plan: which tasks the agents can do and how much each one saves you.'],
-      ['We set it up', 'We build your agents on what you already use: mail, documents, bank and social media.'],
-      ['You pay once you notice the saving', 'Once the processes run and you see the saving, in money or in time. Not before.'],
+      ['You tell us about your company', 'A conversation to see how you work and where your time goes.'],
+      ['We tell you what to automate', 'A clear plan: what each agent does and how much time it gives you back.'],
+      ['We set it up', 'On what you already use: email, WhatsApp, bank and social media. No new software.'],
+      ['You pay once you notice the saving', 'Once it works and you see it, in time or in money. Not before.'],
     ],
+    chat: [
+      ['in', 'There are four of us: shop, warehouse and delivery.'],
+      ['in', 'I enter the invoices myself at night.'],
+      ['us', 'Noted. We will prepare a plan for you.'],
+    ],
+    week: 'Every week',
+    setting: 'Setting up',
+    running: 'Running',
+    month: 'The first month',
+    hours: 'of routine done by your agents',
+    money: 'in office hours',
+    pay: 'Now you start paying',
   },
+
   agents: {
     title: 'How your agents work.',
     body: 'One agent per department, on the tools you already use. They do the routine work and only ask you what is yours to decide.',
