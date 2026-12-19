@@ -1,0 +1,228 @@
+// The story under the hero, played by the scroll (src/components/Story.astro):
+// the camera goes down a glass tower at dusk, rendered in Blender as a film of
+// frames (public/tower/<cut>/, docs/tower.md). The scroll picks the frame; on
+// each floor the agent's screen plays beside it with a line from what the agent
+// holds, the clock and the lift's display tell the time and the floor, and at the
+// end the camera pulls back and the owner's phone comes in.
+//
+// The beats below are mirrored in render/scene.py: change them in both and
+// render again. Without scripts, under reduced motion or with Data Saver on,
+// none of this runs and the section stays a plain block.
+
+/** Scroll beats (share of the section): the hero, then each floor (travel, hold), then the wide shot. */
+const HERO_END = 0.05, TRAVEL = 0.065, HOLD = 0.125, FINAL = [0.82, 0.92] as const;
+
+/** Two cuts of the film: 16:9 for the side layout, 9:16 for the stacked one. */
+type Cut = 'desktop' | 'mobile';
+/** frames.json: each frame's scroll position, its size, and where each agent's spot is on it (0 to 1). */
+interface Meta { p: number[]; w: number; h: number; spots: ([number, number] | null)[][] }
+interface Film { meta: Meta | null; imgs: HTMLImageElement[]; ok: boolean[] }
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const ramp = (p: number, a: number, b: number) => clamp((p - a) / (b - a), 0, 1);
+const isSide = () => innerWidth >= 980 && innerWidth / innerHeight >= 1.2;
+
+export function mountStory(section: HTMLElement) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (still || saveData) return;
+
+  const $ = <T extends Element>(sel: string) => section.querySelector<T>(sel)!;
+  const $$ = <T extends Element>(sel: string) => [...section.querySelectorAll<T>(sel)];
+  const stage = $<HTMLElement>('.stage'), canvas = $<HTMLCanvasElement>('.film'), ctx = canvas.getContext('2d')!;
+  const hero = $<HTMLElement>('.hero'), hud = $<HTMLElement>('.hud'), shade = $<HTMLElement>('.shade');
+  const end = $<HTMLElement>('.end'), phone = $<HTMLElement>('.phone');
+  const say = $$<HTMLElement>('.say p'), panels = $$<HTMLElement>('.panel'), spots = $$<HTMLElement>('.spot');
+  const lines = $$<SVGLineElement>('.lines line'), ends = $$<SVGCircleElement>('.lines circle');
+  const digits = $$<HTMLElement>('.dg i'), lift = $<HTMLElement>('.lift-n'), dept = $<HTMLElement>('.dept');
+  const parts = panels.map((el) => ({
+    at: [...el.querySelectorAll<HTMLElement>('[data-at]')],
+    ty: [...el.querySelectorAll<HTMLElement>('[data-type]')],
+    done: Number(el.dataset.done),
+  }));
+  const beats = panels.map((_, i) => {
+    const s = HERO_END + i * (TRAVEL + HOLD);
+    return { s, a: s + TRAVEL, e: s + TRAVEL + HOLD };
+  });
+  section.classList.add('live');
+
+  // The film: a coarse pass first (every 8th frame), then every 2nd, then the
+  // rest, six at a time, so the scroll works from the first second.
+  const films: Partial<Record<Cut, Film>> = {};
+  const cutNow = (): Cut => (isSide() ? 'desktop' : 'mobile');
+  function load(cut: Cut) {
+    if (films[cut]) return;
+    const f: Film = (films[cut] = { meta: null, imgs: [], ok: [] });
+    fetch(`/tower/${cut}/frames.json`)
+      .then((r) => r.json() as Promise<Meta>)
+      .then((meta) => {
+        f.meta = meta;
+        const n = meta.p.length, seen = new Set<number>(), order: number[] = [];
+        for (const step of [8, 2, 1]) for (let i = 0; i < n; i += step) if (!seen.has(i)) { seen.add(i); order.push(i); }
+        let next = 0, busy = 0;
+        const pump = () => {
+          while (busy < 6 && next < order.length) {
+            const i = order[next++], im = new Image();
+            busy++;
+            im.decoding = 'async';
+            im.onload = () => { f.ok[i] = true; busy--; if (films[cutNow()] === f) { refresh(); } pump(); };
+            im.onerror = () => { busy--; pump(); };
+            im.src = `/tower/${cut}/f${String(i).padStart(3, '0')}.webp`;
+            f.imgs[i] = im;
+          }
+        };
+        pump();
+      })
+      .catch(() => { /* the poster stays: the story still plays over it */ });
+  }
+  const ready = () => { const f = films[cutNow()]; return f?.meta && f.ok[0] ? f : null; };
+
+  /** Draws the frame for p, and the next one faded in over it; returns where each agent's spot is on the screen. */
+  function drawFilm(f: Film, p: number) {
+    const { p: P, w, h, spots: at } = f.meta!;
+    const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    let k = 0;
+    while (k < P.length - 2 && p >= P[k + 1]) k++;
+    const t = clamp((p - P[k]) / (P[k + 1] - P[k]), 0, 1);
+    const s = Math.max(W / w, H / h), ox = (W - w * s) / 2, oy = (H - h * s) / 2;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // The nearest frame that has loaded stands in for one still on its way.
+    let a = k;
+    for (let d = 0; d < P.length && !f.ok[a]; d++) a = f.ok[k - d] ? k - d : f.ok[k + d] ? k + d : a;
+    ctx.globalAlpha = 1;
+    if (f.ok[a]) ctx.drawImage(f.imgs[a], ox, oy, w * s, h * s);
+    if (a === k && t > 0 && f.ok[k + 1]) {
+      ctx.globalAlpha = t;
+      ctx.drawImage(f.imgs[k + 1], ox, oy, w * s, h * s);
+      ctx.globalAlpha = 1;
+    }
+    return (i: number): [number, number] => {
+      const s0 = at[k]?.[i], s1 = at[k + 1]?.[i];
+      const [x, y] = s0 && s1 ? [s0[0] + (s1[0] - s0[0]) * t, s0[1] + (s1[1] - s0[1]) * t] : (s0 ?? s1 ?? [0.5, 0.5]);
+      return [ox + x * w * s, oy + y * h * s];
+    };
+  }
+
+  // The clock rolls its digits and the lift's display changes when the floor does.
+  let floorShown = -1;
+  function setFloor(i: number) {
+    floorShown = i;
+    const el = panels[i], d = el.dataset.time!.replace(':', '');
+    digits.forEach((c, j) => { c.style.translate = `0 ${-Number(d[j])}em`; });
+    lift.textContent = el.dataset.lift!;
+    dept.textContent = el.dataset.name!;
+  }
+
+  /** Plays one floor's screen up to sub (0 to 1): its pieces come in and its text types itself. */
+  function play(i: number, sub: number) {
+    const { at, ty, done } = parts[i];
+    at.forEach((n) => n.classList.toggle('in', sub >= Number(n.dataset.at)));
+    ty.forEach((n) => {
+      const [a, b] = n.dataset.type!.split(' ').map(Number);
+      const full = n.firstElementChild!.textContent!, now = n.lastElementChild!;
+      const k = Math.round(full.length * ramp(sub, a, b));
+      if (now.textContent!.length !== k) now.textContent = full.slice(0, k);
+      now.classList.toggle('typing', k > 0 && k < full.length);
+    });
+    panels[i].classList.toggle('done', sub >= done);
+  }
+
+  // Layout: side (text left, screen right) on wide screens; stacked (text top, screen bottom) otherwise.
+  let side = false, sizes: [number, number][] = [], panelX = 0;
+  function measure() {
+    const W = innerWidth;
+    side = isSide();
+    section.classList.toggle('side', side);
+    const pad = side ? Math.max(32, (W - 1320) / 2) : 16;
+    stage.style.setProperty('--pad', `${pad}px`);
+    // Each screen measured with everything shown, so it never needs more room than this.
+    panels.forEach((el) => el.classList.add('all'));
+    sizes = panels.map((el) => [el.offsetWidth, el.offsetHeight]);
+    panels.forEach((el) => el.classList.remove('all'));
+    stage.style.setProperty('--say-top', `${hud.offsetTop + hud.offsetHeight + 10}px`);
+    panelX = W - pad - 320;
+  }
+
+  function progress() {
+    const r = section.getBoundingClientRect();
+    return clamp(-r.top / (section.offsetHeight - innerHeight), 0, 1);
+  }
+
+  function draw(p: number) {
+    const W = innerWidth, H = innerHeight;
+    const f = ready();
+    section.classList.toggle('playing', !!f);
+    // Until the first frame is in, the lines start from where the agents are in the render's layout.
+    const spotAt = f ? drawFilm(f, p) : () => [W / 2, H / 2] as [number, number];
+    const wide = ramp(p, FINAL[0], FINAL[1]);
+
+    const h = 1 - ramp(p, 0.012, HERO_END);
+    hero.style.opacity = String(h);
+    hero.style.visibility = h ? 'visible' : 'hidden';
+
+    const inside = Math.min(ramp(p, beats[0].a - 0.03, beats[0].a), 1 - ramp(p, FINAL[0], FINAL[0] + 0.025));
+    hud.style.opacity = shade.style.opacity = String(inside);
+    let cur = 0;
+    beats.forEach((b, i) => { if (p >= b.s + TRAVEL / 2) cur = i; });
+    if (cur !== floorShown) setFloor(cur);
+
+    panels.forEach((el, i) => {
+      const b = beats[i], [pw, ph] = sizes[i], [sx, sy] = spotAt(i);
+      const leave = i === panels.length - 1 ? ramp(p, FINAL[0], FINAL[0] + 0.02) : ramp(p, b.e, b.e + 0.02);
+      const on = f ? Math.min(ramp(p, b.a - 0.025, b.a), 1 - leave) : 0;
+      let px: number, py: number, ax: number, ay: number;
+      if (side) { px = panelX; py = clamp(sy - ph * 0.3, 84, H - ph - 28); ax = px; ay = clamp(sy, py + 28, py + ph - 28); }
+      else { px = (W - pw) / 2; py = H - ph - 12; ax = clamp(sx, px + 28, px + pw - 28); ay = py; }
+      el.style.opacity = String(on);
+      el.style.transform = `translate3d(${px}px,${py + (1 - on) * 14}px,0)`;
+      el.style.visibility = on ? 'visible' : 'hidden';
+      if (on > 0) play(i, ramp(p, b.a - 0.005, b.e - 0.02));
+      say[i].style.opacity = String(on);
+      say[i].style.transform = `translateY(${(1 - on) * 10}px)`;
+      // The line draws itself from the agent to its screen.
+      const len = Math.hypot(ax - sx, ay - sy), ln = lines[i];
+      ln.setAttribute('x1', String(sx)); ln.setAttribute('y1', String(sy));
+      ln.setAttribute('x2', String(ax)); ln.setAttribute('y2', String(ay));
+      ln.style.strokeDasharray = String(len);
+      ln.style.strokeDashoffset = String(len * (1 - on));
+      ln.style.opacity = String(on);
+      ends[i].setAttribute('cx', String(ax)); ends[i].setAttribute('cy', String(ay));
+      ends[i].style.opacity = String(on);
+      // In the wide shot each agent keeps a tick with its time.
+      const chip = side && f ? wide : 0;
+      spots[i].style.transform = `translate3d(${sx}px,${sy}px,0)`;
+      spots[i].style.opacity = String(Math.max(on, chip));
+      (spots[i].firstElementChild as HTMLElement).style.opacity = String(chip);
+    });
+
+    end.style.opacity = String(ramp(p, FINAL[0] + 0.04, FINAL[1]));
+    const ph = ramp(p, FINAL[0] + 0.06, FINAL[1] + 0.02);
+    phone.style.opacity = String(ph);
+    phone.style.transform = `translateX(${(1 - ph) * 60}px)`;
+    phone.style.visibility = ph ? 'visible' : 'hidden';
+  }
+
+  // The scroll sets the target; the picture follows it with a little easing.
+  let target = 0, shown = 0, raf = 0;
+  const tick = () => {
+    shown += (target - shown) * 0.14;
+    if (Math.abs(target - shown) < 0.0004) shown = target;
+    draw(shown);
+    raf = shown === target ? 0 : requestAnimationFrame(tick);
+  };
+  const onScroll = () => { target = progress(); if (!raf) raf = requestAnimationFrame(tick); };
+  const refresh = () => draw(shown);
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', () => { measure(); load(cutNow()); refresh(); onScroll(); });
+  measure();
+  load(cutNow());
+  setFloor(0);
+  target = shown = progress();
+  draw(shown);
+  document.fonts?.ready.then(() => { measure(); refresh(); });
+}
