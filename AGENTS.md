@@ -17,6 +17,10 @@ Ghostaff's public website, ghostaff.ai: the landing page and the legal pages. Th
   (README.md, «Deploy»): a merge to `develop` is a release, so the site and `/app` must be ready to show.
 - The story under the hero (played by the scroll down a tower rendered in Blender) is described in
   `docs/tower.md`.
+- In Google: the home pages carry schema.org's Organization and WebSite and the Search Console proof
+  (`Base.astro`, `describesSite`). How the site does in Google, and the access behind it, is the
+  `search-console` skill (`scripts/search-console.mjs`); Ghostaff's SEO agent reads it and proposes changes
+  as pull requests a founder merges.
 - `pnpm dev` runs it locally (`astro dev --background` for agents; `astro dev stop` to end).
 - `develop` is where work lands, through pull requests; merge your own once checks are green.
 
