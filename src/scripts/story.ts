@@ -1,6 +1,6 @@
 // The story under the hero, played by the scroll (src/components/Story.astro):
-// the camera goes down a glass tower at dusk, rendered in Blender as a film of
-// frames (public/tower/<cut>/, docs/tower.md). The scroll picks the frame; on
+// the camera goes down the front of a small company's building at dusk, rendered
+// in Blender as a film of frames (public/story/<cut>/, docs/story.md). The scroll picks the frame; on
 // each floor the agent's screen plays beside it with a line from what the agent
 // holds, the clock and the lift's display tell the time and the floor, and at the
 // end the camera pulls back and the owner's phone comes in.
@@ -53,7 +53,7 @@ export function mountStory(section: HTMLElement) {
   function load(cut: Cut) {
     if (films[cut]) return;
     const f: Film = (films[cut] = { meta: null, imgs: [], ok: [] });
-    fetch(`/tower/${cut}/frames.json`)
+    fetch(`/story/${cut}/frames.json`)
       .then((r) => r.json() as Promise<Meta>)
       .then((meta) => {
         f.meta = meta;
@@ -67,7 +67,7 @@ export function mountStory(section: HTMLElement) {
             im.decoding = 'async';
             im.onload = () => { f.ok[i] = true; busy--; if (films[cutNow()] === f) { refresh(); } pump(); };
             im.onerror = () => { busy--; pump(); };
-            im.src = `/tower/${cut}/f${String(i).padStart(3, '0')}.webp`;
+            im.src = `/story/${cut}/f${String(i).padStart(3, '0')}.webp`;
             f.imgs[i] = im;
           }
         };

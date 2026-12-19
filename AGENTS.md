@@ -15,8 +15,8 @@ Ghostaff's public website, ghostaff.ai: the landing page and the legal pages. Th
   while `LEGAL_PUBLISHED` (`src/legal/index.ts`) is `false`.
 - Deploys: every green `develop` here or in ghostaff-ai/app goes live at ghostaff.ai by itself
   (README.md, «Deploy»): a merge to `develop` is a release, so the site and `/app` must be ready to show.
-- The story under the hero (played by the scroll down a tower rendered in Blender) is described in
-  `docs/tower.md`.
+- The story under the hero (played by the scroll down a small company's building rendered in Blender) is described in
+  `docs/story.md`.
 - In Google: the home pages carry schema.org's Organization and WebSite and the Search Console proof
   (`Base.astro`, `describesSite`). How the site does in Google, and the access behind it, is the
   `search-console` skill (`scripts/search-console.mjs`); Ghostaff's SEO agent reads it and proposes changes

@@ -9,6 +9,7 @@ dist/
 .firebase/
 firebase-debug.log
 
-# The tower render (docs/tower.md): downloaded models and textures, and the rendered frames
-render/assets/
+# The story's render (docs/story.md): downloaded models and textures (a folder or a link to one),
+# and the rendered frames
+render/assets
 render/out/

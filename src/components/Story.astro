@@ -1,8 +1,10 @@
 ---
-// The hero and the story under it, played by the scroll: the camera goes down a
-// glass tower at dusk, rendered in Blender (docs/tower.md). On each floor an
-// agent works, its screen beside it shows the work, and the floor's lights come
-// on when it is done; then the camera pulls back and the owner's phone sums it up.
+// The hero and the story under it, played by the scroll: the camera goes down the
+// front of a small company's building on a neighbourhood corner at dusk, rendered
+// in Blender (docs/story.md): two office floors, then the shop and its warehouse.
+// In each room an agent works, its screen beside it shows the work, and the room's
+// lights come on when it is done; then the camera pulls back over the neighbourhood
+// and the owner's phone sums it up.
 // src/scripts/story.ts plays it. Without scripts, under reduced motion or with
 // Data Saver on it is a plain block: the hero over the first frame, then the four
 // screens and the phone.
@@ -12,13 +14,14 @@ const { lang } = Astro.props;
 const s = t(lang);
 const st = s.story;
 const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
-// Top to bottom, as the camera finds them. lift: the floor number shown like a
-// lift's display; done: share of the floor's hold when the agent finishes (the
-// render switches its lights on then too, render/scene.py DONE_AT).
+// In the order the camera finds them. lift: the floor shown like a lift's display
+// (the shop and the warehouse are both on the ground floor); done: share of the
+// hold when the agent finishes (the render switches the room's lights on then too,
+// render/scene.py DONE_AT).
 const floors = [
-  { key: 'books', ghost: 'finanzas', lift: '3', done: .6 },
-  { key: 'desk', ghost: 'secretaria', lift: '2', done: .6 },
-  { key: 'social', ghost: 'redes', lift: '1', done: .55 },
+  { key: 'books', ghost: 'finanzas', lift: '2', done: .6 },
+  { key: 'desk', ghost: 'secretaria', lift: '1', done: .6 },
+  { key: 'social', ghost: 'redes', lift: '0', done: .55 },
   { key: 'stock', ghost: 'base', lift: '0', done: .6 },
 ] as const;
 const icon = {
@@ -33,8 +36,8 @@ const digits = [...'0123456789'];
 <section class="story" aria-labelledby="hero-title">
   <div class="stage night">
     <picture class="poster">
-      <source media="(min-width: 980px) and (min-aspect-ratio: 6/5)" srcset="/tower/desktop/f000.webp" width="1920" height="1080" />
-      <img src="/tower/mobile/f000.webp" alt={st.picture} width="900" height="1600" fetchpriority="high" />
+      <source media="(min-width: 980px) and (min-aspect-ratio: 6/5)" srcset="/story/desktop/f000.webp" width="1920" height="1080" />
+      <img src="/story/mobile/f000.webp" alt={st.picture} width="900" height="1600" fetchpriority="high" />
     </picture>
     <canvas class="film" aria-hidden="true"></canvas>
     <div class="shade" aria-hidden="true"></div>
@@ -87,7 +90,7 @@ const digits = [...'0123456789'];
             {f.key === 'social' && (
               <>
                 <div class="post" data-at="0">
-                  <img class="photo" src="/tower/photo.webp" alt={st.social.photo} width="1280" height="720" loading="lazy" decoding="async" />
+                  <img class="photo" src="/story/photo.webp" alt={st.social.photo} width="1280" height="720" loading="lazy" decoding="async" />
                   <p><span class="ty" data-type=".05 .4"><span class="full">{st.social.caption}</span><span class="now"></span></span></p>
                 </div>
                 <div class="row" data-at=".5"><div><b>{st.social.ask}</b></div><span class="go">{st.social.yes}</span></div>
@@ -122,7 +125,7 @@ const digits = [...'0123456789'];
 </script>
 
 <style>
-  /* Always night: the render is a tower at dusk, whatever the visitor's theme. */
+  /* Always night: the render is a street at dusk, whatever the visitor's theme. */
   .stage { position: relative; overflow: hidden; --pad: 16px; }
   .poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .film { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
