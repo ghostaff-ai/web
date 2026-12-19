@@ -1,6 +1,7 @@
-"""Ghostaff tower at dusk: builds the scene in Blender and renders the scroll story as frames.
+"""A small company's building on a neighbourhood corner at dusk: builds the scene in Blender and renders
+the scroll story as frames.
 
-blender -b --factory-startup --python render/scene.py -- <variant> [options]   (docs/tower.md)
+blender -b --factory-startup --python render/scene.py -- <variant> [options]   (docs/story.md)
   variant: desktop (16:9) or mobile (9:16)
   --frames a:b   render only these sample frames (default: all)
   --still p,p    render single scroll positions (0..1) to out/<variant>/still-<p>.png
@@ -10,11 +11,14 @@ blender -b --factory-startup --python render/scene.py -- <variant> [options]   (
   --force        render frames again even if they exist
   --save         also save the .blend next to the frames
 
-The story follows the page's scroll beats (src/scripts/story.ts): hero, then for each floor a travel and
-a hold, then the wide shot. Every sample frame is a scroll position p; frames.json lists them with where
-each agent's spot lands on the frame, so the page can draw its lines from the right place.
+The building: the shop and its warehouse on the ground floor, offices on the two floors above. One agent
+works in each place. The story follows the page's scroll beats (src/scripts/story.ts): hero, then for
+each agent a travel and a hold, then the wide shot over the neighbourhood. Every sample frame is a scroll
+position p; frames.json lists them with where each agent's spot lands on the frame, so the page can draw
+its lines from the right place.
 Models and textures: render/fetch.sh (Poly Haven, CC0) into render/assets. The ghosts are the app's
-3D models, read from its checkout beside this one (APP_DIR, default ../app).
+3D models, read from its checkout beside this one (APP_DIR, default ../app). The signs use DIN Condensed
+from macOS; elsewhere Blender's own font stands in.
 """
 import bpy, bmesh, json, math, os, random, sys
 from mathutils import Vector, Matrix
@@ -28,23 +32,25 @@ ROOT = os.path.dirname(HERE)
 ASSETS = f'{HERE}/assets'
 APP_DIR = os.environ.get('APP_DIR', os.path.join(ROOT, '..', 'app'))
 GHOSTS = os.path.realpath(os.path.join(APP_DIR, 'apps', 'mobile', 'assets', 'ghosts'))
+FONT = '/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf'
 OUT = f'{HERE}/out/{VARIANT}'
 random.seed(7)
 
-# ---------------------------------------------------------------- the tower's measures (metres)
-FH, SLAB, CEIL = 3.8, .35, .5          # floor to floor, slab, ceiling plenum (hidden behind the spandrel)
-FLOORS = 32                             # the tower's floors; the story happens on the lowest four
-TW, TD, BAY = 27.0, 18.0, 4.5           # width (x), depth (y), mullion spacing
-WIDE_D = 240                            # how far the wide shot stands from the tower
-GX = 2.25                               # the agents stand in the middle of a bay, between fins
-X0, X1 = -TW / 2, TW / 2
+# ---------------------------------------------------------------- the building's measures (metres)
+# The company's building stands on the corner: x from 0 (the side street) to W, y from 0 (the street
+# front, facing -y) to D. Three storeys: the ground floor, taller, and two office floors.
+W, D = 18.0, 14.0
+GF, FH, SLAB = 4.2, 3.3, .3            # ground floor height, office floor to ceiling, slab
+def fl(i):  # the finished floor level of storey i
+    return 0. if i == 0 else GF + SLAB + (i - 1) * (FH + SLAB)
+def ceil(i):
+    return GF if i == 0 else fl(i) + FH
+TOP = ceil(2) + SLAB                    # the roof
 GHOST_H = 1.4
-STORY = ['base', 'redes', 'secretaria', 'finanzas']   # floor 0 up to floor 3
-# The page lists the floors top first: Contabilidad (finanzas), Atención, Marketing, Compras.
-PAGE_ORDER = [3, 2, 1, 0]
-
-def fl(i):  # the finished floor level of floor i
-    return i * FH + SLAB
+# The agents in the page's order (src/components/Story.astro): Contabilidad on the second floor, Atención
+# on the first, Marketing in the shop and Compras in the warehouse beside it. The camera goes down the front.
+STORY = ['finanzas', 'secretaria', 'redes', 'base']
+GPOS = {'finanzas': (11.3, 2.6, fl(2)), 'secretaria': (11.3, 2.6, fl(1)), 'redes': (11.0, 2.5, 0.), 'base': (3.0, 2.8, 0.)}
 
 # ---------------------------------------------------------------- scroll beats, as in src/scripts/story.ts
 HERO_END, TRAVEL, HOLD, FINAL = .05, .065, .125, (.82, .92)
@@ -102,7 +108,7 @@ def reset():
     sc.render.image_settings.color_mode = 'RGB'
     return sc
 
-# ---------------------------------------------------------------- materials
+# ---------------------------------------------------------------- material helpers
 def mat(name, color=(.8, .8, .8), rough=.5, metal=0., **kw):
     m = bpy.data.materials.new(name)
     b = m.node_tree.nodes['Principled BSDF']
@@ -159,56 +165,6 @@ def emit_mat(name, color, strength):
     nt.links.new(e.outputs[0], o.inputs[0])
     return m
 
-def glass_mat():
-    # Architectural glass: thin wall, faintly tinted, a little rough so reflections stay soft.
-    return mat('glass', hexc('#dfe8ec'), rough=.03, **{'Transmission Weight': 1.0, 'Thin Wall': True, 'IOR': 1.5})
-
-def facade_mat(name, seed, lit_share=.42, base=hexc('#2a3240')):
-    """City towers: a curtain wall whose windows light up at random, per bay and floor."""
-    m = bpy.data.materials.new(name)
-    nt = m.node_tree; N, L = nt.nodes, nt.links
-    b = N['Principled BSDF']
-    b.inputs['Base Color'].default_value = (*base, 1)
-    b.inputs['Metallic'].default_value = .8
-    b.inputs['Roughness'].default_value = .1
-    tc = N.new('ShaderNodeTexCoord'); sep = N.new('ShaderNodeSeparateXYZ')
-    L.new(tc.outputs['Object'], sep.inputs[0])
-    def math(op, a, bb=None):
-        n = N.new('ShaderNodeMath'); n.operation = op
-        for idx, v in enumerate((a, bb)):
-            if v is None: continue
-            if isinstance(v, (int, float)): n.inputs[idx].default_value = v
-            else: L.new(v, n.inputs[idx])
-        return n.outputs[0]
-    u = math('DIVIDE', math('ADD', sep.outputs['X'], sep.outputs['Y']), 1.7)
-    v = math('DIVIDE', sep.outputs['Z'], 3.6)
-    cu, cv = math('FLOOR', u), math('FLOOR', v)
-    fu, fv = math('FRACT', u), math('FRACT', v)
-    mask = math('MULTIPLY', math('MULTIPLY', math('GREATER_THAN', fu, .05), math('LESS_THAN', fu, .95)),
-                math('MULTIPLY', math('GREATER_THAN', fv, .28), math('LESS_THAN', fv, .96)))
-    comb = N.new('ShaderNodeCombineXYZ')
-    L.new(cu, comb.inputs['X']); L.new(cv, comb.inputs['Y']); comb.inputs['Z'].default_value = seed
-    # Floors light up in runs, like real offices: a noise along the floor decides the zone, a white noise the bay.
-    wn = N.new('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '3D'
-    L.new(comb.outputs[0], wn.inputs['Vector'])
-    zone = N.new('ShaderNodeTexNoise'); zone.inputs['Scale'].default_value = .11
-    zc = N.new('ShaderNodeCombineXYZ'); L.new(cu, zc.inputs['X']); L.new(math('MULTIPLY', cv, 3.0), zc.inputs['Y'])
-    zc.inputs['Z'].default_value = seed * 1.7
-    L.new(zc.outputs[0], zone.inputs['Vector'])
-    on = math('GREATER_THAN', math('ADD', math('MULTIPLY', wn.outputs['Value'], .55), math('MULTIPLY', zone.outputs['Fac'], .9)), 1.05 - lit_share * .6)
-    # Warm or cool light, and a little variation in strength.
-    ramp = N.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].color = (*hexc('#ffd6a0'), 1)
-    ramp.color_ramp.elements[1].color = (*hexc('#e8f0ff'), 1)
-    wn2 = N.new('ShaderNodeTexWhiteNoise'); wn2.noise_dimensions = '3D'
-    c2 = N.new('ShaderNodeCombineXYZ'); L.new(cv, c2.inputs['X']); c2.inputs['Y'].default_value = seed * 3.1
-    L.new(c2.outputs[0], wn2.inputs['Vector'])
-    L.new(wn2.outputs['Value'], ramp.inputs['Fac'])
-    L.new(ramp.outputs['Color'], b.inputs['Emission Color'])
-    strength = math('MULTIPLY', math('MULTIPLY', mask, on), math('ADD', math('MULTIPLY', wn.outputs['Value'], .5), .22))
-    L.new(strength, b.inputs['Emission Strength'])
-    return m
-
 # ---------------------------------------------------------------- geometry helpers
 COLL = {}
 def coll(name, link=True):
@@ -220,7 +176,7 @@ def coll(name, link=True):
 
 class Batch:
     """Many boxes and quads with any materials, built into one mesh: far fewer objects to render."""
-    def __init__(self, name, c='tower'):
+    def __init__(self, name, c='building'):
         self.name, self.c, self.bm, self.mats = name, c, bmesh.new(), []
     def mi(self, m):
         if m not in self.mats: self.mats.append(m)
@@ -239,7 +195,7 @@ class Batch:
         o = bpy.data.objects.new(self.name, me); coll(self.c).objects.link(o)
         return o
 
-def box(name, x0, x1, y0, y1, z0, z1, m, c='tower', bevel=0., into=None):
+def box(name, x0, x1, y0, y1, z0, z1, m, c='building', bevel=0., into=None):
     if into is not None and not bevel:
         into.box(x0, x1, y0, y1, z0, z1, m); return None
     me = bpy.data.meshes.new(name)
@@ -257,7 +213,7 @@ def box(name, x0, x1, y0, y1, z0, z1, m, c='tower', bevel=0., into=None):
     coll(c).objects.link(o)
     return o
 
-def plane(name, verts, m, c='tower', into=None):
+def plane(name, verts, m, c='building', into=None):
     if into is not None:
         into.quad(verts, m); return None
     me = bpy.data.meshes.new(name)
@@ -265,7 +221,7 @@ def plane(name, verts, m, c='tower', into=None):
     o = bpy.data.objects.new(name, me); me.materials.append(m); coll(c).objects.link(o)
     return o
 
-def cyl(name, x, y, z0, z1, r, m, c='tower', seg=32):
+def cyl(name, x, y, z0, z1, r, m, c='building', seg=32):
     me = bpy.data.meshes.new(name); bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=z1 - z0)
     bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, (z0 + z1) / 2))
@@ -295,21 +251,18 @@ def prop(pid, x, y, z, rot=0., s=1., c='props', only=None):
         coll(c).objects.link(d)
     return root
 
-# ---------------------------------------------------------------- the tower
+# ---------------------------------------------------------------- materials
 M = {}
 def materials():
-    M['glass'] = glass_mat()
-    M['mullion'] = mat('mullion', hexc('#9aa0a8'), rough=.32, metal=1.)
-    M['spandrel'] = mat('spandrel', hexc('#1b2029'), rough=.22, metal=.7)
     M['slab'] = tex_mat('slab', 'concrete_floor_02', size=3, tint=hexc('#b8b4ae'))
     M['ceiling'] = mat('ceiling', hexc('#e9e8e4'), rough=.8)
-    M['wall'] = mat('wall', hexc('#d9d4cc'), rough=.75)
-    M['core'] = tex_mat('core', 'grey_oak_veneer_01', size=2.5, tint=hexc('#8a6a4c'))
+    M['wall'] = mat('wall', hexc('#efe9df'), rough=.8)
     M['oak'] = tex_mat('oak', 'grey_oak_veneer_01', size=1.6)
     M['floor_oak'] = tex_mat('floor_oak', 'laminate_floor_02', size=2.2)
     M['marble'] = tex_mat('marble', 'marble_01', size=2.0, rough_k=.5)
     M['concrete'] = tex_mat('concrete', 'concrete_floor_02', size=3.0)
-    M['carpet'] = mat('carpet', hexc('#3a3d44'), rough=.95)
+    M['tile'] = mat('tile', hexc('#d6d2ca'), rough=.32)
+    M['stone'] = tex_mat('stone', 'concrete_floor_02', size=1.5, tint=hexc('#a49c90'))
     M['steel'] = mat('steel', hexc('#1d1f24'), rough=.35, metal=.9)
     M['white'] = mat('white', hexc('#f1f0ec'), rough=.35)
     M['black'] = mat('black', hexc('#121317'), rough=.4)
@@ -317,134 +270,225 @@ def materials():
     M['asphalt'] = tex_mat('asphalt', 'asphalt_floor', size=4.0, tint=hexc('#7d7f86'))
     M['pavement'] = tex_mat('pavement', 'concrete_floor_02', size=2.5, tint=hexc('#a7a39c'))
     M['door'] = mat('door', hexc('#8d8f94'), rough=.25, metal=1.)
-    M['fabric'] = mat('fabric', hexc('#c7c2b8'), rough=.9, **{'Sheen Weight': .4})
+    M['line'] = mat('line', hexc('#e8e6df'), rough=.6)
+    # Low-reflection glass, so the rooms read clearly from outside.
+    M['clear'] = mat('clear_glass', hexc('#e6eef0'), rough=.02, **{'Transmission Weight': 1.0, 'Thin Wall': True, 'IOR': 1.18})
+    M['plaster'] = mat('plaster', hexc('#dcc8a4'), rough=.88)
+    M['shutter'] = ribbed('shutter', '#7b8087', scale=14, axis='Z')
+    M['shutter_old'] = ribbed('shutter_old', '#5f646b', scale=14, axis='Z')
+    M['awning'] = mat('awning', hexc('#2f5e52'), rough=.85)
+    M['signboard'] = mat('signboard', hexc('#1a1f2a'), rough=.4)
+    M['signlight'] = emit_mat('signlight', hexc('#fff3dd'), 6.0)
+    M['signwarm'] = emit_mat('signwarm', hexc('#ffb25c'), 7.0)
+    M['signs'] = [emit_mat(f'sign{k}', hexc(c), 6.0) for k, c in enumerate(['#fff3dd', '#ffb25c', '#59e0a2', '#8fc3ff', '#ff8a7a'])]
+    # Neighbours' windows: dark, or lit warm or cool, some with a curtain half drawn.
+    M['windark'] = mat('windark', hexc('#0e1219'), rough=.06, metal=.2)
+    M['lit'] = [emit_mat(f'lit{k}', hexc(c), s) for k, (c, s) in enumerate([('#ffd9a8', 2.2), ('#ffe6c4', 3.2), ('#ffcf96', 1.6), ('#d8e4ff', 1.2)])]
+    M['curtain'] = emit_mat('curtain', hexc('#f3d6b0'), .9)
+    M['roof'] = tex_mat('roof', 'concrete_floor_02', size=3, tint=hexc('#c9c2b6'))
 
-def light_panel_mat(name, k):
-    m = emit_mat(name, hexc('#fff1dc'), k)
+def ribbed(name, color, scale=9.0, axis='X', metal=.6, rough=.42):
+    """Corrugated metal (roller shutters): wave bands in object space, as a bump."""
+    m = mat(name, hexc(color), rough=rough, metal=metal)
+    nt = m.node_tree; N, L = nt.nodes, nt.links; b = N['Principled BSDF']
+    tc = N.new('ShaderNodeTexCoord'); w = N.new('ShaderNodeTexWave')
+    w.wave_type = 'BANDS'; w.bands_direction = axis; w.inputs['Scale'].default_value = scale
+    w.inputs['Distortion'].default_value = 0
+    L.new(tc.outputs['Object'], w.inputs['Vector'])
+    bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .5; bp.inputs['Distance'].default_value = .02
+    L.new(w.outputs['Color'], bp.inputs['Height']); L.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
 
-def glass_tower(c, w, d, floors, fh=FH, bay=BAY, glass=None, frame=None, band=None, light=None, lit=.55,
-                seed=0, sides=4, from_floor=0, band_h=None):
-    """A curtain-wall office tower, origin at the middle of its front foot: x from -w/2 to w/2, y from 0 to d.
-    Glass on the sides given (3: not the back), lit ceilings in runs behind it, desks as silhouettes."""
-    x0, x1, top = -w / 2, w / 2, floors * fh
-    glass, frame, band, light = glass or M['glass'], frame or M['mullion'], band or M['spandrel'], light or M['upper_light']
-    bh = band_h if band_h is not None else CEIL + .02
-    S = Batch(f'{c}.shell', c=c)
-    for i in range(floors + 1):
-        z = i * fh
-        S.box(x0 + .05, x1 - .05, .08, d - .08, z, z + SLAB, M['slab'])
-        S.box(x0 - .02, x1 + .02, -.06, .05, z - bh, z + SLAB, band)
-        S.box(x0 - .06, x0 + .05, -.02, d + .02, z - bh, z + SLAB, band)
-        S.box(x1 - .05, x1 + .06, -.02, d + .02, z - bh, z + SLAB, band)
-        if sides == 4: S.box(x0 - .02, x1 + .02, d - .05, d + .06, z - bh, z + SLAB, band)
-        if i > 0:
-            S.quad([(x0 + .05, .08, z - CEIL), (x0 + .05, d - .08, z - CEIL), (x1 - .05, d - .08, z - CEIL), (x1 - .05, .08, z - CEIL)], M['ceiling'])
-    nx, ny = max(1, round(w / bay)), max(1, round(d / bay))
-    for k in range(nx + 1):
-        x = x0 + k * w / nx
-        S.box(x - .05, x + .05, -.32, 0, 0, top + .6, frame)
-        if sides == 4: S.box(x - .05, x + .05, d, d + .32, 0, top + .6, frame)
-    for k in range(ny + 1):
-        y = k * d / ny
-        S.box(x0 - .32, x0, y - .05, y + .05, 0, top + .6, frame)
-        S.box(x1, x1 + .32, y - .05, y + .05, 0, top + .6, frame)
-    S.box(x0 - .3, x1 + .3, -.35, d + .3, top, top + 1.4, band)
-    S.box(x0 + w * .15, x1 - w * .15, d * .2, d * .8, top + 1.4, top + 5.5, band)
-    if sides == 3: S.box(x0, x1, d - .05, d + .2, 0, top, band)
-    S.box(-w * .2, w * .2, d * .62, d * .9, 0, top, M['wall'])
-    S.done()
-    G = Batch(f'{c}.glass', c=c)
-    G.quad([(x0, 0, 0), (x1, 0, 0), (x1, 0, top), (x0, 0, top)], glass)
-    G.quad([(x0, d, 0), (x0, 0, 0), (x0, 0, top), (x0, d, top)], glass)
-    G.quad([(x1, 0, 0), (x1, d, 0), (x1, d, top), (x1, 0, top)], glass)
-    if sides == 4: G.quad([(x1, d, 0), (x0, d, 0), (x0, d, top), (x1, d, top)], glass)
-    G.done()
-    rng = random.Random(seed)
-    U = Batch(f'{c}.floors', c=c)
-    nz = max(1, round(w / 5.4))
-    for i in range(from_floor, floors):
-        z = i * fh + SLAB; cz = (i + 1) * fh - CEIL - .01
-        U.quad([(x0 + .05, .08, z + .01), (x1 - .05, .08, z + .01), (x1 - .05, d - .08, z + .01), (x0 + .05, d - .08, z + .01)], M['carpet'])
-        busy = lit * (1.25 if i > floors * .5 else .85)
-        for zx in range(nz):
-            for zy in range(2):
-                on = rng.random() < busy
-                for gx in range(3):
-                    for gy in range(2):
-                        if not on and rng.random() < .93: continue
-                        cx = x0 + (zx + .5) * w / nz + (gx - 1) * 1.7
-                        cy = d * (.12 + zy * .5) + gy * 2.2
-                        if cy > d - .5: continue
-                        U.quad([(cx - .6, cy - .12, cz), (cx - .6, cy + .12, cz), (cx + .6, cy + .12, cz), (cx + .6, cy - .12, cz)], light)
-        for k in range(rng.randint(2, max(3, int(w / 4)))):
-            cx = rng.uniform(x0 + 2, x1 - 2); cy = rng.uniform(2, min(9, d - 2))
-            U.box(cx - 1.4, cx + 1.4, cy - .7, cy + .7, z + .72, z + .76, M['white'])
-            U.box(cx - 1.4, cx + 1.4, cy + .68, cy + .72, z + .76, z + 1.25, M['fabric'])
-    U.done()
+def light_panel_mat(name, k):
+    return emit_mat(name, hexc('#fff1dc'), k)
 
-def tower():
-    # Low-reflection glass on our tower, so the rooms read clearly from outside.
-    M['clear'] = mat('clear_glass', hexc('#e6eef0'), rough=.02, **{'Transmission Weight': 1.0, 'Thin Wall': True, 'IOR': 1.18})
-    glass_tower('tower', TW, TD, FLOORS, sides=3, from_floor=4, lit=.8, seed=3, glass=M['clear'])
+# ---------------------------------------------------------------- building helpers
+def wall(B, axis, coord, thick, a0, a1, z0, z1, holes, m):
+    """A wall with rectangular openings (a0, a1, z0, z1). axis 'y': it runs along x, from y=coord;
+    axis 'x': it runs along y, from x=coord."""
+    cuts = sorted({a0, a1, *[h[0] for h in holes], *[h[1] for h in holes]})
+    def piece(s0, s1, za, zb):
+        if zb - za < 1e-3 or s1 - s0 < 1e-3: return
+        if axis == 'y': B.box(s0, s1, coord, coord + thick, za, zb, m)
+        else: B.box(coord, coord + thick, s0, s1, za, zb, m)
+    for s0, s1 in zip(cuts, cuts[1:]):
+        hs = sorted([h for h in holes if h[0] <= s0 + 1e-6 and h[1] >= s1 - 1e-6], key=lambda h: h[2])
+        z = z0
+        for h in hs:
+            piece(s0, s1, z, h[2]); z = max(z, h[3])
+        piece(s0, s1, z, z1)
 
-DESIGNS = []
-def designs():
-    """A dozen tower designs for the city: glass tint, frame, light colour, module and height vary."""
-    tints = [('#dfe8ec', '#9aa0a8', '#1b2029'), ('#cfe3e6', '#3a3f47', '#20262e'), ('#e8e0d6', '#7d6c5a', '#2a2622'),
-             ('#d9e2ef', '#c9ced6', '#2d3440'), ('#e2e6e2', '#1d1f24', '#15171b')]
-    lights = [emit_mat('city_warm', hexc('#ffe2b8'), 9.0), emit_mat('city_cool', hexc('#eef3ff'), 10.0), M['upper_light']]
-    rng = random.Random(5)
-    for k in range(12):
-        gt, fr, bd = tints[k % len(tints)]
-        gm = mat(f'glass{k}', hexc(gt), rough=.02, **{'Transmission Weight': 1.0, 'Thin Wall': True, 'IOR': 1.5})
-        fm = mat(f'frame{k}', hexc(fr), rough=.3, metal=1.)
-        bm_ = mat(f'band{k}', hexc(bd), rough=.25, metal=.6)
-        w, d = rng.choice([(22, 22), (26, 20), (30, 24), (20, 28), (24, 24), (32, 26)])
-        floors = [9, 12, 14, 16, 18, 20, 22, 24, 26, 12, 15, 10][k]
-        name = f'design{k}'
-        coll(name, link=False)
-        glass_tower(name, w, d, floors, bay=rng.choice([1.5, 3.0, 4.5]), glass=gm, frame=fm, band=bm_,
-                    light=lights[k % 3], lit=rng.uniform(.4, .7), seed=k + 20, band_h=rng.choice([CEIL + .02, 1.2]))
-        coll(name, link=False)
-        DESIGNS.append({'c': COLL[name], 'w': w, 'd': d, 'h': floors * FH})
+def glazing(B, x0, x1, y, z0, z1, splits=()):
+    """A window's glass and its frame, with mullions at the given x."""
+    plane(f'glass{x0}{z0}', [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], M['clear'])
+    for x in (x0, x1, *splits):
+        B.box(x - .04, x + .04, y - .05, y + .05, z0, z1, M['steel'])
+    B.box(x0, x1, y - .05, y + .05, z1 - .06, z1, M['steel'])
 
-# ---------------------------------------------------------------- the four story floors
-GH = {}       # ghost roots, by name
-SPOT = {}     # each ghost's spot (where its line starts), in its own space
-STORY_LIGHTS = []   # per floor: list of (light, base power) and emissive materials
+def text(txt, x, y, z, size, m, axis='y', depth=.03):
+    cu = bpy.data.curves.new(txt, 'FONT'); cu.body = txt; cu.size = size; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+    cu.extrude = depth
+    if os.path.exists(FONT): cu.font = bpy.data.fonts.load(FONT, check_existing=True)
+    o = bpy.data.objects.new(txt, cu); o.location = (x, y, z)
+    o.rotation_euler = (math.pi / 2, 0, 0) if axis == 'y' else (math.pi / 2, 0, -math.pi / 2)
+    o.data.materials.append(m); coll('signs').objects.link(o)
+    return o
 
-def story_floor(i, ghost, floor_mat, gx, gy):
-    z = fl(i)
-    plane(f'floor{i}', [(X0 + .05, .08, z + .005), (X1 - .05, .08, z + .005), (X1 - .05, 11, z + .005), (X0 + .05, 11, z + .005)], floor_mat, c='story')
-    # Core faced in oak, with two lift doors.
-    box(f'coreface{i}', -5.6, 5.6, 10.9, 11.0, z, z + FH - SLAB - CEIL, M['core'], c='story')
-    for dx in (-1.6, 1.6):
-        box(f'lift{i}{dx}', dx - .6, dx + .6, 10.86, 10.9, z, z + 2.4, M['door'], c='story')
-    # Back walls either side of the core.
-    box(f'wallL{i}', X0 + .1, -5.6, 10.9, 11.0, z, z + FH - SLAB - CEIL, M['core'], c='story')
-    box(f'wallR{i}', 5.6, X1 - .1, 10.9, 11.0, z, z + FH - SLAB - CEIL, M['core'], c='story')
-    # Ceiling lights: linear panels, and real area lights to light the room.
-    cz = z + FH - SLAB - CEIL - .01
-    em = light_panel_mat(f'panel{i}', 6.0)
-    panels = Batch(f'panels{i}', c='story')
+def railing(B, x0, x1, y, z, h=1.0, step=.12):
+    B.box(x0, x1, y - .03, y + .03, z + h - .04, z + h, M['steel'])
+    B.box(x0, x1, y - .02, y + .02, z + .08, z + .12, M['steel'])
+    n = int((x1 - x0) / step)
+    for k in range(n + 1):
+        xx = x0 + k * (x1 - x0) / n
+        B.box(xx - .012, xx + .012, y - .012, y + .012, z, z + h, M['steel'])
+
+def room(name, x0, x1, y0, y1, zf, zc, floor_m, power=220., color='#ffe7c9'):
+    """A room's floor, ceiling and light: strip panels and an area light over each, hidden from the camera
+    so the room glows without hot spots. Returns the lights and the panels' material, to dim them."""
+    plane(f'{name}.floor', [(x0, y0, zf + .005), (x1, y0, zf + .005), (x1, y1, zf + .005), (x0, y1, zf + .005)], floor_m, c='story')
+    plane(f'{name}.ceil', [(x0, y0, zc - .005), (x0, y1, zc - .005), (x1, y1, zc - .005), (x1, y0, zc - .005)], M['ceiling'], c='story')
+    em = light_panel_mat(f'{name}.panel', 6.0)
+    P = Batch(f'{name}.panels', c='story')
     lights = []
-    for cx in (-9, -4.5, 0, 4.5, 9):
-        for cy in (2.2, 5.2, 8.2):
-            panels.quad([(cx - 1.4, cy - .09, cz), (cx - 1.4, cy + .09, cz), (cx + 1.4, cy + .09, cz), (cx + 1.4, cy - .09, cz)], em)
-        ld = bpy.data.lights.new(f'area{i}_{cx}', 'AREA'); ld.shape = 'RECTANGLE'; ld.size, ld.size_y = 2.8, 7.0
-        ld.color = hexc('#ffe7c9'); lo = bpy.data.objects.new(ld.name, ld); lo.location = (cx, 5.2, cz - .02)
-        lo.visible_camera = lo.visible_glossy = lo.visible_transmission = False
-        coll('story').objects.link(lo); lights.append((ld, 260.0))
-    panels.done()
-    # A warm key on the agent from the room side, so it reads against the glass reflections.
-    kd = bpy.data.lights.new(f'key{i}', 'AREA'); kd.shape = 'DISK'; kd.size = 1.6; kd.color = hexc('#fff3e6')
-    ko = bpy.data.objects.new(kd.name, kd); ko.location = (gx - 1.2, gy - 1.6, z + 2.6)
+    nx = max(1, round((x1 - x0) / 4)); ny = max(1, round((y1 - y0) / 4))
+    for i in range(nx):
+        for j in range(ny):
+            cx = x0 + (i + .5) * (x1 - x0) / nx; cy = y0 + (j + .5) * (y1 - y0) / ny
+            P.quad([(cx - .7, cy - .12, zc - .01), (cx - .7, cy + .12, zc - .01), (cx + .7, cy + .12, zc - .01), (cx + .7, cy - .12, zc - .01)], em)
+            ld = bpy.data.lights.new(f'{name}.a{i}{j}', 'AREA'); ld.shape = 'RECTANGLE'
+            ld.size, ld.size_y = (x1 - x0) / nx * .7, (y1 - y0) / ny * .7; ld.color = hexc(color)
+            lo = bpy.data.objects.new(ld.name, ld); lo.location = (cx, cy, zc - .03)
+            lo.visible_camera = lo.visible_glossy = lo.visible_transmission = False
+            coll('story').objects.link(lo); lights.append((ld, power))
+    P.done()
+    return {'lights': lights, 'emit': [(em, 6.0)]}
+
+def key_light(ghost, power=60.):
+    """A warm key on the agent from the room side, so it reads against the glass reflections."""
+    gx, gy, z = GPOS[ghost]
+    kd = bpy.data.lights.new(f'key.{ghost}', 'AREA'); kd.shape = 'DISK'; kd.size = 1.4; kd.color = hexc('#fff3e6')
+    ko = bpy.data.objects.new(kd.name, kd); ko.location = (gx - 1.2, gy - 1.4, z + 2.6)
     ko.visible_camera = ko.visible_glossy = ko.visible_transmission = False
     ko.rotation_euler = (Vector((gx, gy, z + 1.3)) - ko.location).to_track_quat('-Z', 'Y').to_euler()
-    coll('story').objects.link(ko); lights.append((kd, 60.0))
-    STORY_LIGHTS.append({'lights': lights, 'emit': em})
-    ghost_at(ghost, gx, gy, z + .5)
+    coll('story').objects.link(ko)
+    return (kd, power)
+
+# ---------------------------------------------------------------- the company's building
+ZONE = {}   # per agent: its room's lights and panel materials, dimmed until the agent is done
+
+def building():
+    B = Batch('building')
+    z1, z2 = fl(1), fl(2)
+    # Slabs, roof, cornice and parapet.
+    B.box(0, W, 0, D, ceil(0), z1, M['slab']); B.box(0, W, 0, D, ceil(1), z2, M['slab']); B.box(0, W, 0, D, ceil(2), TOP, M['slab'])
+    B.box(-.15, W + .15, -.45, D, TOP, TOP + .2, M['stone'])
+    B.quad([(0, 0, TOP + .21), (W, 0, TOP + .21), (W, D, TOP + .21), (0, D, TOP + .21)], M['roof'])
+    B.box(-.3, W, -.3, D, TOP + .2, TOP + .9, M['plaster'])
+    # Ground floor front: the warehouse's roller door, rolled up; the shop window and the shop door.
+    hw, shop, door = (.6, 5.4, 0, 3.6), (6.6, 15.4, .55, 3.5), (15.9, 17.4, 0, 3.1)
+    wall(B, 'y', -.3, .3, 0, W, 0, z1, [hw, shop, door], M['stone'])
+    B.box(.5, 5.5, -.5, -.3, 3.45, 3.75, M['shutter'])
+    glazing(B, 6.6, 15.4, -.15, .55, 3.5, splits=(9.53, 12.47))
+    glazing(B, 15.9, 17.4, -.15, 0, 3.1)
+    # The sign band over the shop, its awning, and the warehouse's sign.
+    B.box(6.4, 17.6, -.45, -.3, 3.62, 4.12, M['signboard'])
+    text('SUMINISTROS', 12.0, -.47, 3.88, .5, M['signlight'])
+    text('ALMACÉN', 3.0, -.52, 3.98, .32, M['signwarm'])
+    plane('awning', [(6.5, -.46, 3.6), (15.5, -.46, 3.6), (15.5, -1.5, 3.12), (6.5, -1.5, 3.12)], M['awning'])
+    B.box(-.3, W, -.42, -.3, z1 - .25, z1 + .02, M['stone'])
+    # The two office floors: four wide windows each, nearly floor to ceiling.
+    for i in (1, 2):
+        z = fl(i)
+        hs = [(x, x + 3.0, z + .45, z + 2.9) for x in (1.0, 5.4, 9.8, 14.2)]
+        wall(B, 'y', -.3, .3, 0, W, z, ceil(i) + SLAB, hs, M['plaster'])
+        for (a, b, c0, c1) in hs:
+            glazing(B, a, b, -.15, c0, c1)
+            B.box(a - .08, b + .08, -.45, -.28, c0 - .1, c0, M['stone'])
+        B.box(-.3, W, -.4, -.3, ceil(i) + .05, ceil(i) + .2, M['stone'])
+    # The corner wall onto the side street: windows upstairs; the company's name painted on it.
+    hs = [(y, y + 1.4, fl(i) + .8, fl(i) + 2.6) for i in (1, 2) for y in (2.0, 6.0, 10.0)]
+    wall(B, 'x', -.3, .3, -.3, D, z1, TOP, hs, M['plaster'])
+    wall(B, 'x', -.3, .3, -.3, D, 0, z1, [], M['stone'])
+    for (a, b, c0, c1) in hs:
+        plane(f'side{a}{c0}', [(-.15, a, c0), (-.15, b, c0), (-.15, b, c1), (-.15, a, c1)], M['clear'])
+    # Back and party walls, and the wall between the warehouse and the shop.
+    B.box(0, W, D - .3, D, 0, TOP, M['plaster']); B.box(W - .3, W, -.3, D, 0, TOP, M['plaster'])
+    for i in range(3):
+        B.box(0, W - .3, D - .5, D - .3, fl(i), ceil(i), M['wall'])
+    B.box(5.8, 6.0, 0, D - .5, 0, GF, M['wall'])
+    B.done()
+    # The four places where the agents work.
+    ZONE['finanzas'] = room('accounts', 0, W - .3, 0, D - .5, fl(2), ceil(2), M['floor_oak'], power=200)
+    ZONE['secretaria'] = room('service', 0, W - .3, 0, D - .5, fl(1), ceil(1), M['floor_oak'], power=200)
+    ZONE['redes'] = room('shop', 6.0, W - .3, 0, D - .5, 0, GF, M['tile'], power=240)
+    ZONE['base'] = room('warehouse', 0, 5.8, 0, D - .5, 0, GF, M['concrete'], power=240, color='#eef2ff')
+    for g in STORY:
+        ZONE[g]['lights'].append(key_light(g))
+        ghost_at(g, *GPOS[g][:2], GPOS[g][2] + .5)
+
+def furnish():
+    # Second floor, Contabilidad: an oak desk by the window, files and a laptop; desks and cabinets behind.
+    gx, gy, z = GPOS['finanzas']
+    desk(gx, gy - .95, z, 2.0, .85)
+    laptop(gx - .35, gy - 1.05, z + .76, rot=math.pi)
+    prop('office_notepads', gx + .55, gy - 1.05, z + .76, rot=.3, s=.55)
+    prop('stationery_supplies', gx + .82, gy - .75, z + .76, rot=2.6)
+    prop('potted_plant_04', gx - .85, gy - .7, z + .76, s=1.1)
+    desk(6.6, 6.8, z, 2.0, .85); laptop(6.6, 6.75, z + .76, rot=0); prop('modern_arm_chair_01', 6.6, 7.6, z, rot=math.pi)
+    desk(3.0, 2.0, z, 2.0, .85); laptop(3.0, 2.1, z + .76, rot=math.pi); prop('modern_arm_chair_01', 3.0, 2.9, z, rot=math.pi)
+    for k in range(4): prop('drawer_cabinet', 9.6 + k * 1.2, D - 1.0, z, rot=math.pi)
+    prop('decorative_book_set_01', 10.2, D - 1.0, z + 1.88, s=.9)
+    prop('potted_plant_02', 16.6, 1.4, z, s=1.3)
+    for px, py in ((6.6, 6.8), (3.0, 2.0)):
+        prop('modern_ceiling_lamp_01', px, py, ceil(2) - .95)
+    # First floor, Atención: a desk at the window, a sofa for visitors, two more desks.
+    gx, gy, z = GPOS['secretaria']
+    desk(gx, gy - .95, z, 2.0, .85, top=M['white'])
+    laptop(gx - .3, gy - 1.0, z + .76, rot=math.pi)
+    prop('potted_plant_04', gx + .8, gy - .8, z + .76, s=1.0)
+    prop('sofa_02', 15.6, 6.4, z, rot=math.pi * .5)
+    prop('modern_coffee_table_02', 14.2, 6.4, z, s=.8)
+    desk(4.0, 2.0, z, 2.0, .85); laptop(4.0, 2.1, z + .76, rot=math.pi); prop('modern_arm_chair_01', 4.0, 2.9, z, rot=math.pi)
+    desk(6.8, 7.2, z, 2.0, .85); laptop(6.8, 7.1, z + .76, rot=0)
+    prop('potted_plant_01', 1.0, 1.2, z, s=1.3); prop('potted_plant_02', 16.8, 1.4, z, s=1.4)
+    prop('modern_ceiling_lamp_01', 4.0, 2.0, ceil(1) - .95)
+    # The shop, Marketing: a white table at the window with tins ready for a photo, a softbox, shelves
+    # full of goods along the walls, a gondola and the counter at the back.
+    gx, gy, z = GPOS['redes']
+    desk(gx, gy - .95, z, 2.2, .9, top=M['white'])
+    prop('long_life_food', gx + .05, gy - 1.08, z + .76, rot=.12, s=1.1)
+    prop('russian_food_cans_01', gx + .62, gy - 1.0, z + .76, rot=-.3, s=1.5)
+    prop('Camera_01', gx - .8, gy - 1.1, z + .76, rot=.9, s=1.1)
+    for sx in (7.0, 8.3, 9.6, 10.9, 12.2, 13.5, 14.8, 16.1):
+        prop('wooden_display_shelves_01', sx, D - 1.0, 0, rot=math.pi)
+        for lv in (.42, .82, 1.22):
+            for k in range(2):
+                tin = (k + int(lv * 10)) % 2
+                prop('long_life_food' if tin else 'russian_food_cans_01', sx - .25 + k * .5, D - 1.05, lv, rot=math.pi, s=.8 if tin else 1.2)
+    rr = random.Random(3)
+    for sy in (4.0, 6.4, 8.8, 11.2):
+        prop('steel_frame_shelves_01', 6.5, sy, 0, rot=math.pi / 2)
+        for lvl in (.05, .56, 1.07, 1.58):
+            for k in range(3):
+                pid = rr.choice(['cardboard_box_01', 'plastic_crate_01', 'long_life_food', 'russian_food_cans_01'])
+                prop(pid, 6.5 + rr.uniform(-.04, .04), sy - .36 + k * .36, lvl + .02, rot=math.pi / 2 + rr.uniform(-.15, .15), s=.68 if pid == 'cardboard_box_01' else .85)
+    shelf_row(10.0, 8.0, 0); shelf_row(12.6, 8.0, 0)
+    counter(15.0, 10.6, 0)
+    prop('potted_plant_02', W - 1.0, 1.0, 0, s=1.3)
+    for px in (8.0, 15.0): prop('modern_ceiling_lamp_01', px, 5.0, GF - .95)
+    # The warehouse, Compras: steel shelving full of boxes, a hand truck and a delivery to check.
+    gx, gy, z = GPOS['base']
+    for sy in (6.0, 9.0, 12.0):
+        shelf_row(1.4, sy, 0); shelf_row(4.2, sy, 0)
+    prop('hand_truck', gx - 1.25, gy - .3, z, rot=.5)
+    for (bx, by, bz, r) in [(0, 0, 0, .1), (.45, .05, 0, -.1), (.2, 0, .34, .25)]:
+        prop('cardboard_box_01', gx + 1.0 + bx, gy - .9 + by, z + bz, rot=r)
+    prop('plastic_crate_01', gx - .6, gy - 1.2, z, rot=.3)
+    prop('wooden_crate_02', 1.2, 4.4, z, rot=.2)
+
+# ---------------------------------------------------------------- the agents
+GH = {}       # ghost roots, by name
+SPOT = {}     # each ghost's spot (where its line starts), in its own space
 
 def ghost_at(name, x, y, z):
     before = set(bpy.data.objects)
@@ -479,65 +523,7 @@ def ghost_at(name, x, y, z):
         c = sum(ws, Vector()) / 8
         SPOT[name] = root.matrix_world.inverted() @ c
 
-def furnish():
-    # Floor 3, Contabilidad: an oak desk by the window, files and a laptop; a second desk behind.
-    z = fl(3); gx, gy = GX, 3.3
-    desk(gx, gy - .95, z, 2.0, .85)
-    laptop(gx - .35, gy - 1.05, z + .76, rot=math.pi)
-    prop('office_notepads', gx + .55, gy - 1.05, z + .76, rot=.3, s=.55)
-    prop('stationery_supplies', gx + .82, gy - .75, z + .76, rot=2.6)
-    prop('potted_plant_04', gx - .85, gy - .7, z + .76, s=1.1)
-    desk(-.6, 7.0, z, 2.0, .85); prop('modern_arm_chair_01', -.6, 7.8, z, rot=math.pi * .95)
-    laptop(-.7, 6.95, z + .76, rot=0)
-    desk(5.4, 6.6, z, 2.0, .85); prop('modern_arm_chair_01', 5.3, 7.5, z, rot=math.pi * 1.05)
-    laptop(5.5, 6.55, z + .76, rot=0)
-    prop('potted_plant_02', 7.4, 9.6, z, s=1.4)
-    prop('drawer_cabinet', -1.2, 10.55, z, rot=math.pi)
-    prop('drawer_cabinet', -2.4, 10.55, z, rot=math.pi)
-    prop('decorative_book_set_01', -2.9, 10.55, z + 1.88, rot=0, s=.9)
-    prop('potted_plant_01', 4.3, 9.6, z, s=1.2)
-    prop('potted_plant_02', -9.5, 2.0, z, s=1.3)
-    for px, py in ((gx, gy - .95), (-.6, 7.0), (5.4, 6.6)):
-        prop('modern_ceiling_lamp_01', px, py, fl(4) - SLAB - CEIL - .95, s=1.0)
-    # Floor 2, Atención: a reception counter with oak slats and a marble top; a lounge behind.
-    z = fl(2); gx, gy = GX, 3.4
-    counter(gx, gy - .9, z)
-    prop('sofa_02', -4.6, 7.4, z, rot=0)
-    prop('modern_coffee_table_02', -4.6, 5.6, z, s=.9)
-    prop('mid_century_lounge_chair', -7.6, 5.4, z, rot=-1.9)
-    prop('mid_century_lounge_chair', 5.8, 6.0, z, rot=2.3)
-    prop('potted_plant_01', -9.8, 8.8, z, s=1.3)
-    prop('potted_plant_02', 8.2, 8.5, z, s=1.4)
-    prop('potted_plant_04', gx + .9, gy - 1.0, z + .94, s=1.2)
-    laptop(gx - .5, gy - .7, z + .78, rot=math.pi)
-    # Floor 1, Marketing: a white table with tins and jars ready for a photo, a softbox and a backdrop.
-    z = fl(1); gx, gy = GX, 3.3
-    desk(gx, gy - .95, z, 2.2, .9, top=M['white'])
-    prop('long_life_food', gx + .05, gy - 1.08, z + .76, rot=.12, s=1.1)
-    prop('russian_food_cans_01', gx + .62, gy - 1.0, z + .76, rot=-.3, s=1.5)
-    prop('Camera_01', gx - .8, gy - 1.1, z + .76, rot=.9, s=1.1)
-    prop('standing_picture_frame_01', gx + .9, gy - .8, z + .76, rot=-.4, s=1.1)
-    softbox(-2.6, 3.0, z)
-    prop('projector_screen', -1.0, 6.2, z, rot=0, s=1.3)
-    prop('wooden_display_shelves_01', 5.4, 10.6, z, rot=math.pi)
-    for k, xx in enumerate((4.9, 5.4, 5.9)):
-        prop('long_life_food', xx, 10.55, z + .82, rot=math.pi, s=.8)
-    prop('potted_plant_02', 8.6, 3.0, z, s=1.3)
-    prop('potted_plant_01', -9.5, 8.5, z, s=1.2)
-    # Floor 0, Compras: steel shelving with boxes and tins, a hand truck and a stack to check.
-    z = fl(0); gx, gy = GX, 3.4
-    for sx in (-6.8, -3.9):
-        shelf_row(sx, 7.8, z)
-    shelf_row(5.4, 7.8, z); shelf_row(8.3, 7.8, z)
-    for sx in (-1.4, 1.0, 3.4):
-        shelf_row(sx, 10.4, z)
-    prop('hand_truck', gx - 1.25, gy - .3, z, rot=.5)
-    for k, (bx, by, bz, r) in enumerate([(0, 0, 0, .1), (.45, .05, 0, -.1), (.2, 0, .34, .25)]):
-        prop('cardboard_box_01', gx + 1.0 + bx, gy - .9 + by, z + bz, rot=r)
-    prop('plastic_crate_01', gx - .6, gy - 1.2, z, rot=.3)
-    prop('wooden_crate_02', -1.6, 5.2, z, rot=.2)
-    prop('potted_plant_02', -10.0, 2.2, z, s=1.3)
-
+# ---------------------------------------------------------------- furniture
 def desk(x, y, z, w, d, top=None):
     top = top or M['oak']
     box(f'desktop{x}{y}{z}', x - w / 2, x + w / 2, y - d / 2, y + d / 2, z + .72, z + .76, top, c='story', bevel=.006)
@@ -587,76 +573,121 @@ def shelf_row(x, y, z):
                 pid = rng.choice(['cardboard_box_01', 'cardboard_box_01', 'plastic_crate_01', 'long_life_food'])
                 prop(pid, x - .36 + k * .36, y + rng.uniform(-.04, .04), z + lvl + .02, rot=rng.uniform(-.15, .15) + (math.pi / 2 if pid == 'cardboard_box_01' else 0), s=.68 if pid == 'cardboard_box_01' else .85)
 
-# ---------------------------------------------------------------- the street and the city
-def street():
-    plane('road', [(-900, -40, 0), (900, -40, 0), (900, -4, 0), (-900, -4, 0)], M['asphalt'], c='city')
-    box('pavement', -900, 900, -4, TD + 30, -.2, .15, M['pavement'], c='city')
-    box('curb', -900, 900, -4.1, -3.9, -.2, .17, M['concrete'], c='city')
-    plane('ground', [(-2000, -2000, -.05), (2000, -2000, -.05), (2000, 2000, -.05), (-2000, 2000, -.05)], M['asphalt'], c='city')
-    # Street lights: slim poles with a warm head.
+# ---------------------------------------------------------------- the street and the neighbourhood
+SHOPS = ['BAR', 'FARMACIA', 'PANADERÍA', 'PELUQUERÍA', 'ÓPTICA', 'CLÍNICA DENTAL', 'GESTORÍA', 'FERRETERÍA', 'TALLER', 'FRUTERÍA']
+
+def block(name, length, floors, color, seed, depth=12., lit=.4):
+    """A block of flats on the street, built along x from 0 with its front at y=0, facing -y: plaster,
+    windows and balconies with iron railings, small businesses on the ground floor, some open and lit."""
+    rng = random.Random(seed)
+    B = Batch(name, c='city')
+    m = mat(f'plaster.{name}', hexc(color), rough=.88)
+    gf, fh, bay = 4.2, 3.05, 3.4
+    H = gf + floors * fh
+    B.box(.02, length - .02, .3, depth, 0, H, m)
+    B.quad([(.1, .35, H + .01), (length - .1, .35, H + .01), (length - .1, depth - .1, H + .01), (.1, depth - .1, H + .01)], M['roof'])
+    B.box(-.15, length + .15, -.3, depth, H, H + .25, M['stone'])
+    B.box(0, length, -.05, .3, H + .25, H + .9, m)
+    nb = max(1, int(length / bay)); bw = length / nb
+    holes = []
+    for f in range(floors):
+        z = gf + f * fh
+        for k in range(nb):
+            cx = (k + .5) * bw; door = rng.random() < .55; w = 1.25
+            hz0, hz1 = (z + .05, z + 2.35) if door else (z + .9, z + 2.35)
+            holes.append((cx - w / 2, cx + w / 2, hz0, hz1))
+            on = rng.random() < lit
+            B.quad([(cx - w / 2, .2, hz0), (cx + w / 2, .2, hz0), (cx + w / 2, .2, hz1), (cx - w / 2, .2, hz1)], rng.choice(M['lit']) if on else M['windark'])
+            if on and rng.random() < .5:
+                B.quad([(cx - w / 2, .19, hz0), (cx - w / 2 + w * .45, .19, hz0), (cx - w / 2 + w * .45, .19, hz1), (cx - w / 2, .19, hz1)], M['curtain'])
+            B.box(cx - w / 2 - .06, cx + w / 2 + .06, -.04, .05, hz0 - .06, hz0, M['stone'])
+            if door:
+                B.box(cx - 1.0, cx + 1.0, -.8, 0, z, z + .14, M['stone'])
+                railing(B, cx - 1.0, cx + 1.0, -.78, z + .14)
+                B.box(cx - 1.0, cx - .97, -.8, 0, z + .14, z + 1.14, M['steel']); B.box(cx + .97, cx + 1.0, -.8, 0, z + .14, z + 1.14, M['steel'])
+    wall(B, 'y', 0, .3, 0, length, gf, H, holes, m)
+    B.box(-.05, length + .05, -.12, .3, gf - .25, gf, M['stone'])
+    # Ground floor: shops, shut or open; an open one is lit and has its sign.
+    gh, signs = [], []
+    x = .4
+    while x + 3 < length:
+        w = min(rng.choice([3.4, 4.2, 5.0]), length - .4 - x)
+        gh.append((x, x + w, 0, 3.3))
+        if rng.random() < .45:
+            B.quad([(x, .18, 0), (x + w, .18, 0), (x + w, .18, 3.3), (x, .18, 3.3)], M['lit'][1])
+            B.box(x, x + w, -.15, 0, 3.4, 3.85, M['signboard'])
+            signs.append((x + w / 2, rng.choice(SHOPS), rng.choice(M['signs'])))
+        else:
+            B.quad([(x, .18, 0), (x + w, .18, 0), (x + w, .18, 3.3), (x, .18, 3.3)], rng.choice([M['shutter'], M['shutter_old']]))
+        x += w + .8
+    wall(B, 'y', 0, .3, 0, length, 0, gf - .25, gh, M['stone'])
+    o = B.done()
+    for (sx, word, sm) in signs:
+        t = text(word, sx, -.17, 3.62, .3, sm, depth=.01); t.parent = o
+    return o
+
+def place(o, x, y, rot=0.):
+    o.location = (x, y, 0); o.rotation_euler = (0, 0, rot)
+    return o
+
+def road(x0, x1, y0, y1):
+    plane(f'road{x0}{y0}', [(x0, y0, .01), (x1, y0, .01), (x1, y1, .01), (x0, y1, .01)], M['asphalt'], c='city')
+
+def pavement(x0, x1, y0, y1):
+    box(f'pave{x0}{y0}', x0, x1, y0, y1, -.2, .15, M['pavement'], c='city')
+
+def street_lights(x0, x1, y, side, step=18.):
     head = emit_mat('lamp', hexc('#ffd59a'), 30)
-    for k in range(-6, 7):
-        x = k * 18 + 4
-        cyl(f'pole{k}', x, -4.6, .15, 7.5, .07, M['steel'], c='city', seg=12)
-        box(f'arm{k}', x - .05, x + .05, -6.2, -4.6, 7.4, 7.5, M['steel'], c='city')
-        box(f'head{k}', x - .14, x + .14, -6.6, -6.0, 7.3, 7.42, M['steel'], c='city')
-        plane(f'glow{k}', [(x - .12, -6.58, 7.29), (x + .12, -6.58, 7.29), (x + .12, -6.02, 7.29), (x - .12, -6.02, 7.29)], head, c='city')
-        ld = bpy.data.lights.new(f'street{k}', 'SPOT'); ld.energy = 900; ld.spot_size = 1.9; ld.color = hexc('#ffcf8f'); ld.shadow_soft_size = .3
-        lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, -6.3, 7.2); coll('city').objects.link(lo)
+    x = x0
+    while x < x1:
+        dy = 1.6 * side
+        cyl(f'pole{x}{y}', x, y, .15, 7.2, .07, M['steel'], c='city', seg=12)
+        box(f'arm{x}{y}', x - .05, x + .05, min(y, y + dy), max(y, y + dy), 7.1, 7.2, M['steel'], c='city')
+        box(f'head{x}{y}', x - .14, x + .14, y + dy - .3, y + dy + .3, 7.0, 7.12, M['steel'], c='city')
+        plane(f'glow{x}{y}', [(x - .12, y + dy - .28, 6.99), (x + .12, y + dy - .28, 6.99), (x + .12, y + dy + .28, 6.99), (x - .12, y + dy + .28, 6.99)], head, c='city')
+        ld = bpy.data.lights.new(f'st{x}{y}', 'SPOT'); ld.energy = 700; ld.spot_size = 1.9; ld.color = hexc('#ffcf8f'); ld.shadow_soft_size = .3
+        lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, y + dy, 6.95); coll('city').objects.link(lo)
+        x += step
 
-def wide_camera_xy():
-    """Where the wide shot's camera stands (az -0.42 to -0.6), so no block stands in its way."""
-    out = []
-    for az in (-.42, -.6):
-        d = WIDE_D
-        out.append((math.sin(az) * d, 9 - math.cos(az) * d))
-    return out
-
-def blocked(cx, cy, r):
-    for camx, camy in wide_camera_xy():
-        # Distance from the block to the segment camera -> tower.
-        tx, ty = 0, 9; vx, vy = tx - camx, ty - camy
-        t = max(0, min(1, ((cx - camx) * vx + (cy - camy) * vy) / (vx * vx + vy * vy)))
-        if math.hypot(cx - (camx + t * vx), cy - (camy + t * vy)) < r + 45: return True
-    return False
-
-def city():
-    rng = random.Random(11)
-    designs()
-    root = coll('city')
-    def place(x, y, hmax, rot=None):
-        fit = [d for d in DESIGNS if d['h'] <= hmax] or [min(DESIGNS, key=lambda d: d['h'])]
-        d = rng.choice(fit)
-        o = bpy.data.objects.new('bld', None); o.instance_type = 'COLLECTION'; o.instance_collection = d['c']
-        o.location = (x, y, 0); o.rotation_euler = (0, 0, rot if rot is not None else rng.choice([0, math.pi / 2, math.pi, -math.pi / 2]))
-        root.objects.link(o)
-    # Neighbours on the street, facing it, lower than the tower and set back from it.
-    place(-40, 4, 60, 0); place(40, 2, 70, 0); place(78, 6, 50, 0); place(-78, 4, 80, 0)
-    for gx in range(-12, 13):
-        for gy in range(-10, 14):
-            cx, cy = gx * 70, gy * 70 + 35
-            if abs(gx) <= 1 and -1 <= gy <= 1: continue   # the tower's own block, the street and the one behind
-            if -1 <= gy <= 0 and abs(gx) <= 2: continue
-            d = math.hypot(cx, cy - 250)
-            if d > 1000: continue
-            for sub in range(rng.choice([1, 2])):
-                ox, oy = (rng.uniform(-12, 12), rng.uniform(-12, 12)) if sub == 0 else (rng.choice([-18, 18]), rng.choice([-18, 18]))
-                x, y = cx + ox, cy + oy
-                if cy < 60 and blocked(x, y, 22): continue
-                near = math.hypot(x, y - 9)
-                hmax = 150 if y > 60 else 70
-                hmax *= max(.4, 1.2 - d / 900)
-                if near < 450: hmax = min(hmax, 34 + near * .18)   # nothing near the tower outgrows it
-                place(x, y, max(hmax, 30))
-    # Street lights across the city: small warm points along the avenues.
-    B = Batch('citydots', c='city')
-    em = emit_mat('citydots', hexc('#ffc27a'), 18)
-    for gx in range(-13, 14):
-        for t in range(-40, 41):
-            x = gx * 70; y = t * 23 + 35
-            if math.hypot(x, y - 250) > 1000 or (abs(x) < 40 and -45 < y < 40): continue
-            B.box(x - .35, x + .35, y - .35, y + .35, 7, 7.5, em)
+def street():
+    """The street in front (along x) and the side street (along y, at the corner), with a crossing."""
+    plane('ground', [(-2000, -2000, -.05), (2000, -2000, -.05), (2000, 2000, -.05), (-2000, 2000, -.05)], M['asphalt'], c='city')
+    road(-300, 300, -14, -3); road(-12, -3, -14, 400)
+    pavement(-300, 300, -3, -.3); pavement(-3, -.3, -.3, 400); pavement(-300, -12, -17, -14); pavement(-3, 300, -17, -14)
+    pavement(-300, -12, -3, 400)
+    B = Batch('crossing', c='city')
+    x = -11.5
+    while x < -3.5: B.box(x, x + .5, -12.5, -4.5, .01, .02, M['line']); x += 1.0
     B.done()
+    # Poles at the building's corners, none in front of its windows or of the hero's camera.
+    street_lights(-126, 140, -2.6, -1); street_lights(-117, 140, -14.4, 1)
+
+def neighbours():
+    rng = random.Random(3)
+    cols = ['#d8c9b0', '#c9a98a', '#b9b3a8', '#e3dccd', '#b98d70', '#cfc3ad', '#a9a49a']
+    # Along our street: the rest of our block to the right, and the blocks across the side street.
+    place(block('right1', 40, 4, '#c9a98a', 21), W + .2, 0)
+    place(block('right2', 40, 6, '#d8c9b0', 22), W + 40.4, 0)
+    place(block('right3', 44, 5, '#b9b3a8', 28), W + 80.6, 0)
+    place(block('left1', 40, 3, '#b9b3a8', 23), -55, 0)
+    place(block('left2', 40, 6, '#e3dccd', 24), -95.2, 0)
+    place(block('left3', 44, 5, '#cfc3ad', 29), -139.4, 0)
+    # Across the street, low near us so the wide shot sees over them.
+    for k, (x, n, c) in enumerate([(78.2, 3, '#cfc3ad'), (30, 2, '#b98d70'), (-18.2, 2, '#d8c9b0'), (-66.4, 4, '#c9a98a'), (126.4, 5, '#e3dccd'), (-114.6, 5, '#a9a49a')]):
+        place(block(f'across{k}', 48, n, c, 25 + k), x, -17, math.pi)
+    # Along the side street, behind us and across it.
+    for k in range(5):
+        place(block(f'side{k}', 26, rng.randint(4, 6), rng.choice(cols), 40 + k), -.3, 42 + k * 26.2, -math.pi / 2)
+        place(block(f'sidel{k}', 26, rng.randint(4, 6), rng.choice(cols), 60 + k), -15.0, -2 + k * 26.2, math.pi / 2)
+    # Further blocks, for the wide shot: pairs facing each other across streets.
+    n = 0
+    for x in range(-200, 260, 92):
+        for y in range(52, 420, 64):
+            if -40 < x < 60 and y < 160: continue
+            for side in (0, 1):
+                o = block(f'nb{n}', 44, rng.randint(4, 7), rng.choice(cols), 100 + n, lit=.35); n += 1
+                if side == 0: place(o, x - 22, y)
+                else: place(o, x + 22, y + 30, math.pi)
 
 def world():
     w = bpy.data.worlds.new('dusk'); bpy.context.scene.world = w
@@ -668,7 +699,7 @@ def world():
     bg = N.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value = float(opt('--sky', 1.4))
     out = N.new('ShaderNodeOutputWorld')
     L.new(sky.outputs['Color'], bg.inputs['Color']); L.new(bg.outputs[0], out.inputs['Surface'])
-    w.mist_settings.start, w.mist_settings.depth, w.mist_settings.falloff = 380, 1400, 'QUADRATIC'
+    w.mist_settings.start, w.mist_settings.depth, w.mist_settings.falloff = 120, 900, 'QUADRATIC'
 
 def compositor():
     """Haze on far things (not on the sky, which keeps its dusk gradient) and a soft glow on the lights."""
@@ -721,30 +752,29 @@ def dist_for(size, share, lens):
 def keys():
     """Camera keyframes [p, view]: view = target, az, el (radians), dist, lens, f-stop, and where the target
     sits on the frame (sx, sy, 0..1 from the top left)."""
-    D = VARIANT == 'desktop'
+    D_ = VARIANT == 'desktop'
     k = []
-    # Hero: from across the street, looking up the tower; the headline sits on the sky and the glass.
-    hero = dict(target=Vector((0, 9, 40)), el=-.70, dist=59.4, lens=20 if D else 15, f=16, sx=.5, sy=.4 if D else .5)
-    k.append((0, {**hero, 'az': .14}))
-    k.append((HERO_END, {**hero, 'az': .1, 'dist': 57}))
-    lens = 35 if D else 30
-    for n, fi in enumerate(PAGE_ORDER):
-        g = STORY[fi]; t = body(g)
-        v = dict(target=t, el=.05, lens=lens, f=2.2, dist=dist_for(GHOST_H, .5 if D else .3, lens), sx=.54 if D else .5, sy=.5 if D else .45)
+    # Hero: from the pavement across the street, looking up at the corner; the headline sits on the sky.
+    hero = dict(target=Vector((W * .5, 0, 6.5)), el=-.29, dist=17.3, lens=16 if D_ else 17, f=16, sx=.5, sy=.66 if D_ else .7)
+    k.append((0, {**hero, 'az': .37}))
+    k.append((HERO_END, {**hero, 'az': .33, 'dist': 16.5}))
+    lens = 35 if D_ else 30
+    for n, g in enumerate(STORY):
+        t = body(g)
+        v = dict(target=t, el=.05, lens=lens, f=2.2, dist=dist_for(GHOST_H, .5 if D_ else .3, lens), sx=.54 if D_ else .5, sy=.5 if D_ else .45)
         if n > 0:
-            a = body(STORY[PAGE_ORDER[n - 1]])
-            k.append((BEATS[n]['s'] + TRAVEL * .5, dict(target=(a + t) / 2, az=.03, el=.07, lens=lens, f=8, dist=dist_for(FH * 1.9, .9, lens), sx=.5, sy=.5)))
+            a = body(STORY[n - 1])
+            k.append((BEATS[n]['s'] + TRAVEL * .5, dict(target=(a + t) / 2, az=.03, el=.07, lens=lens, f=8, dist=dist_for(max(abs(a.z - t.z), abs(a.x - t.x)) + 3.4, .9, lens), sx=.5, sy=.5)))
         else:
-            # From the street up to the top story floor, the camera rises along the glass.
-            k.append((BEATS[0]['s'] + TRAVEL * .45, dict(target=t + Vector((0, 0, 2.5)), az=.08, el=-.12, lens=lens, f=8, dist=dist_for(FH * 3.4, .9, lens), sx=.5, sy=.5)))
+            # From the street up to the second floor, the camera rises along the front.
+            k.append((BEATS[0]['s'] + TRAVEL * .45, dict(target=t + Vector((0, 0, -1.5)), az=.12, el=-.1, lens=lens, f=8, dist=dist_for(9, .9, lens), sx=.5, sy=.5)))
         k.append((BEATS[n]['a'], {**v, 'az': -.08}))
         k.append((BEATS[n]['e'], {**v, 'az': .16}))
-    wl = 30 if D else 24
-    wide = dict(target=Vector((0, 9, FLOORS * FH * .46)), el=.13, lens=wl, f=16, sx=.5, sy=.5 if D else .44)
-    wide['dist'] = WIDE_D / math.cos(.13)
-    k.append((FINAL[0], dict(target=body(STORY[0]) + Vector((0, 0, 6)), az=.3, el=.1, lens=lens, f=8, dist=dist_for(FH * 4.5, .9, lens), sx=.5, sy=.5)))
-    k.append((FINAL[1], {**wide, 'az': -.42}))
-    k.append((1, {**wide, 'az': -.6}))
+    # The end: back out to the whole building, then up over the neighbourhood, our corner in the middle.
+    k.append((FINAL[0], dict(target=Vector((W * .5, 0, 6)), az=.25, el=.45, lens=lens, f=8, dist=dist_for(13, .9, lens), sx=.5, sy=.5)))
+    wide = dict(target=Vector((W * .5, 2, 3)), el=.4 if D_ else .48, lens=24 if D_ else 26, f=16, dist=70 if D_ else 100, sx=.5, sy=.64 if D_ else .55)
+    k.append((FINAL[1], {**wide, 'az': -.5}))
+    k.append((1, {**wide, 'az': -.7}))
     return k
 
 def ease(t):
@@ -775,21 +805,21 @@ def set_camera(v):
     cd.shift_x = -(v['sx'] - .5) * w / big
     cd.shift_y = (v['sy'] - .5) * h / big
 
+
 def lit_at(p):
-    """How lit each story floor is (floor 0 up to 3): dim until its agent is done, then full."""
-    out = [0.] * 4
-    for n, fi in enumerate(PAGE_ORDER):
+    """How lit each agent's room is (page order): dim until its agent is done, then full."""
+    out = []
+    for n in range(len(STORY)):
         d = BEATS[n]['a'] + HOLD * DONE_AT[n]
-        out[fi] = min(1, max(0, (p - (d - .01)) / .014))
+        out.append(min(1, max(0, (p - (d - .01)) / .014)))
     return out
 
 def apply(p):
     set_camera(view_at(KEYS, p))
-    for fi, on in enumerate(lit_at(p)):
-        L = STORY_LIGHTS[fi]
+    for g, on in zip(STORY, lit_at(p)):
         k = .22 + .78 * on
-        for ld, base in L['lights']: ld.energy = base * k
-        L['emit'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 6.0 * k
+        for ld, base in ZONE[g]['lights']: ld.energy = base * k
+        for em, base in ZONE[g]['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = base * k
     # The ghosts float, a slow bob that follows the scroll.
     for n, name in enumerate(STORY):
         r = GH[name]; r['z0'] = r.get('z0', r.location.z)
@@ -802,22 +832,16 @@ TURN = {'base': .25, 'redes': .2, 'secretaria': .18, 'finanzas': .22}
 def spots_now():
     from bpy_extras.object_utils import world_to_camera_view
     sc = bpy.context.scene; out = []
-    for fi in PAGE_ORDER:
-        c = world_to_camera_view(sc, CAM, spot(STORY[fi]))
+    for g in STORY:
+        c = world_to_camera_view(sc, CAM, spot(g))
         out.append([round(c.x, 4), round(1 - c.y, 4)] if c.z > 0 else None)
     return out
 
 # ---------------------------------------------------------------- build and render
 sc = reset()
 materials()
-M['upper_light'] = emit_mat('upper_light', hexc('#f6efe2'), 11.0)
-tower()
-story_floor(0, 'base', M['concrete'], GX, 3.4)
-story_floor(1, 'redes', M['floor_oak'], GX, 3.3)
-story_floor(2, 'secretaria', M['marble'], GX, 3.4)
-story_floor(3, 'finanzas', M['floor_oak'], GX, 3.3)
-furnish()
-street(); city(); world(); compositor(); camera()
+building(); furnish()
+street(); neighbours(); world(); compositor(); camera()
 for name in STORY: GH[name].rotation_euler.z = TURN[name]
 bpy.context.view_layer.update()
 KEYS = keys()
@@ -826,10 +850,11 @@ os.makedirs(OUT, exist_ok=True)
 if '--save' in ARGS:
     bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/scene.blend')
 if '--photo' in ARGS:
-    # The photo in the Instagram draft: the tins on the studio table, the agent soft behind them.
-    apply(.6)
+    # The photo in the Instagram draft: the tins on the shop's table, the agent soft behind them.
+    apply(BEATS[2]['e'])
     sc.render.resolution_x, sc.render.resolution_y = 1280, 720
-    t = Vector((GX + .15, 3.3 - 1.05, fl(1) + .86))
+    gx, gy, z = GPOS['redes']
+    t = Vector((gx + .15, gy - 1.05, z + .86))
     set_camera(dict(target=t, az=-.25, el=.14, dist=1.55, lens=50, f=2.2, sx=.5, sy=.56))
     sc.render.filepath = f'{OUT}/../photo.png'
     bpy.ops.render.render(write_still=True)

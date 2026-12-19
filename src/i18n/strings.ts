@@ -15,13 +15,13 @@ const es = {
     line: 'Vemos cómo trabajáis, automatizamos lo que se repite y solo pagas cuando notas el ahorro, en tiempo y en dinero.',
     secondary: 'Ver cómo trabajamos',
   },
-  // The story under the hero, played by the scroll down a tower rendered in Blender
-  // (docs/tower.md): a Monday morning, one agent per floor, each with its screen.
+  // The story under the hero, played by the scroll down a small company's building rendered in
+  // Blender (docs/story.md): a Monday morning, one agent per room, each with its screen.
   story: {
     label: 'Un lunes en una tienda con Ghostaff',
     hint: 'Baja: un lunes con Ghostaff.',
     picture:
-      'Una torre de oficinas de cristal al anochecer. En cuatro plantas iluminadas, un fantasma de Ghostaff trabaja: archiva una factura, atiende a un cliente, prepara una oferta y pide un albarán.',
+      'Un edificio de tres plantas en una esquina de barrio al anochecer: abajo una tienda y su almacén, arriba dos plantas de oficina. En cada sitio un fantasma de Ghostaff trabaja: archiva una factura, atiende a un cliente, prepara una oferta y pide un albarán.',
     working: 'Trabajando',
     // One per floor, top to bottom. title: the line beside the screen; did: what the phone lists.
     books: {
@@ -35,7 +35,7 @@ const es = {
     social: {
       name: 'Marketing', time: '10:05', state: 'Espera tu sí', title: 'Oferta lista.',
       did: 'Oferta de enero lista: espera tu sí', caption: '−20 % en conservas esta semana.', ask: '¿Publicamos?', yes: 'Sí',
-      photo: 'Latas de conserva sobre una mesa de estudio, con un fantasma de Ghostaff detrás.',
+      photo: 'Latas de conserva sobre una mesa de la tienda, con un fantasma de Ghostaff detrás.',
     },
     stock: {
       name: 'Compras', time: '10:20', state: 'Hecho', title: 'Albarán guardado.',
@@ -196,7 +196,7 @@ const en: Strings = {
     label: 'A Monday in a shop with Ghostaff',
     hint: 'Scroll down: a Monday with Ghostaff.',
     picture:
-      'A glass office tower at dusk. On four lit floors a Ghostaff ghost is at work: filing an invoice, answering a customer, preparing an offer and asking for a delivery note.',
+      'A three-storey building on a neighbourhood corner at dusk: a shop and its warehouse downstairs, two office floors above. In each one a Ghostaff ghost is at work: filing an invoice, answering a customer, preparing an offer and asking for a delivery note.',
     working: 'Working',
     books: {
       name: 'Accounts', time: '08:03', state: 'Done', title: 'Invoice filed.',
@@ -209,7 +209,7 @@ const en: Strings = {
     social: {
       name: 'Marketing', time: '10:05', state: 'Waiting for your yes', title: 'Offer ready.',
       did: 'January offer ready: waiting for your yes', caption: '20% off tinned food this week.', ask: 'Shall we post it?', yes: 'Yes',
-      photo: 'Tins of food on a studio table, with a Ghostaff ghost behind them.',
+      photo: 'Tins of food on a table in the shop, with a Ghostaff ghost behind them.',
     },
     stock: {
       name: 'Purchasing', time: '10:20', state: 'Done', title: 'Delivery note saved.',
