@@ -89,6 +89,9 @@ const siteData = describesSite && {
     <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_GB'} />
     <meta name="twitter:card" content="summary_large_image" />
     {siteData && <script type="application/ld+json" set:html={JSON.stringify(siteData)} />}
+    {/* Search Console's proof that ghostaff.ai@gmail.com owns https://ghostaff.ai/: never remove it
+        (.agents/skills/search-console/SKILL.md). */}
+    {describesSite && <meta name="google-site-verification" content="8UQ0Hh5DTgZOZNSo5xaGIicskVHJC5iHGIVOhfbQjlI" />}
   </head>
   <body>
     <a class="skip" href="#contenido">{s.skip}</a>
