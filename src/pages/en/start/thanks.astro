@@ -1,0 +1,10 @@
+---
+import Base from '../../../layouts/Base.astro';
+import SiteHeader from '../../../components/SiteHeader.astro';
+import StartDone from '../../../components/StartDone.astro';
+import { t } from '../../../i18n/strings';
+---
+<Base lang="en" title={t('en').start.done.title} noindex>
+  <SiteHeader lang="en" />
+  <StartDone lang="en" />
+</Base>

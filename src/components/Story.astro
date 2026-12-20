@@ -8,12 +8,11 @@
 // src/scripts/story.ts plays it. Without scripts, under reduced motion or with
 // Data Saver on it is a plain block: the hero over the first frame, then the four
 // screens and the phone.
-import { t, CONTACT, type Lang } from '../i18n/strings';
+import { t, START, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = t(lang);
 const st = s.story;
-const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
 // In the order the camera finds them. lift: the floor shown like a lift's display
 // (the shop and the warehouse are both on the ground floor); done: share of the
 // hold when the agent finishes (the render switches the room's lights on then too,
@@ -46,7 +45,7 @@ const digits = [...'0123456789'];
       <h1 id="hero-title">{s.hero.title}</h1>
       <p>{s.hero.line}</p>
       <div class="actions">
-        <a class="pill" href={mail}>{s.cta}</a>
+        <a class="pill" href={START[lang]}>{s.cta}</a>
         <a class="pill soft" href="#como-trabajamos">{s.hero.secondary}</a>
       </div>
       <p class="hint" aria-hidden="true">{st.hint}<i></i></p>

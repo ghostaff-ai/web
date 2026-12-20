@@ -9,7 +9,6 @@ const es = {
   nav: { label: 'Principal', how: 'Cómo trabajamos', agents: 'Agentes', gains: 'Ahorro', founders: 'Quiénes somos' },
   cta: 'Cuéntanos tu empresa',
   signIn: 'Entrar',
-  ctaSubject: 'Quiero automatizar mi empresa',
   hero: {
     title: 'Agentes de IA para pymes.',
     line: 'Vemos cómo trabajáis, automatizamos lo que se repite y solo pagas cuando notas el ahorro, en tiempo y en dinero.',
@@ -162,6 +161,55 @@ const es = {
     title: '¿Cuánto tiempo y dinero podrías ahorrar?',
     body: 'Cuéntanos tu empresa en 15 minutos y te decimos qué podemos automatizar. Sin compromiso.',
   },
+  // «Cuéntanos tu empresa»: the form at /empieza (src/components/StartForm.astro), one question
+  // at a time, asked by the Incorporación ghost. Answers go to the founders' space in the app.
+  start: {
+    title: 'Cuéntanos tu empresa',
+    intro: 'Cuatro preguntas rápidas. Con esto vemos qué podemos automatizar y te escribimos.',
+    step: 'Paso {n} de {total}',
+    back: 'Atrás',
+    next: 'Siguiente',
+    send: 'Enviar',
+    sending: 'Enviando…',
+    sector: {
+      q: '¿A qué se dedica tu empresa?',
+      options: ['Ferretería', 'Clínica', 'Distribución', 'Gestoría', 'Comercio', 'Taller', 'Hostelería', 'Otra'],
+      other: '¿Cuál?',
+    },
+    size: { q: '¿Cuántos sois?', options: ['Solo yo', '2 a 5', '6 a 20', '21 a 50', 'Más de 50'] },
+    pains: {
+      q: '¿Qué os quita más tiempo?',
+      hint: 'Marca todas las que quieras.',
+      options: ['Facturas y contabilidad', 'Atender a clientes', 'Pedidos y albaranes', 'Redes sociales', 'Agenda y citas', 'Presupuestos'],
+      more: 'Cuéntanoslo con tus palabras (si quieres)',
+      morePlaceholder: 'Por ejemplo: cada lunes pasamos los pedidos del correo a una hoja a mano.',
+    },
+    contact: {
+      q: '¿Cómo te escribimos?',
+      name: 'Tu nombre',
+      company: 'Empresa',
+      optional: 'opcional',
+      email: 'Email',
+      phone: 'Teléfono',
+      prefer: '¿Por dónde prefieres?',
+      channels: ['Email', 'Llamada', 'WhatsApp'],
+      privacy: 'Usamos estos datos solo para contestarte. Si quieres que los borremos, escríbenos a {email}.',
+    },
+    need: {
+      sector: 'Elige a qué se dedica tu empresa.',
+      size: 'Elige cuántos sois.',
+      pains: 'Marca al menos una, o cuéntanoslo con tus palabras.',
+      name: 'Escribe tu nombre.',
+      contact: 'Déjanos un email o un teléfono.',
+      email: 'Ese email no parece completo.',
+    },
+    failed: 'No se ha podido enviar. Vuelve a probar en un momento o escríbenos a {email}.',
+    done: {
+      title: 'Recibido.',
+      body: 'Ya lo tenemos. Lo leemos y te escribimos nosotros para ver tu empresa con calma.',
+      back: 'Volver al inicio',
+    },
+  },
   footer: {
     rights: 'Ghostaff',
     contact: 'Contacto',
@@ -186,7 +234,6 @@ const en: Strings = {
   nav: { label: 'Main', how: 'How we work', agents: 'Agents', gains: 'Savings', founders: 'About us' },
   cta: 'Tell us about your company',
   signIn: 'Sign in',
-  ctaSubject: 'I would like to automate my company',
   hero: {
     title: 'AI agents for small companies.',
     line: 'We look at how you work, automate what repeats, and you only pay once you notice the saving, in time and in money.',
@@ -329,6 +376,53 @@ const en: Strings = {
     title: 'How much time and money could you save?',
     body: 'Tell us about your company in 15 minutes and we will tell you what we can automate. No commitment.',
   },
+  start: {
+    title: 'Tell us about your company',
+    intro: 'Four quick questions. With them we can see what we could automate, and we get back to you.',
+    step: 'Step {n} of {total}',
+    back: 'Back',
+    next: 'Next',
+    send: 'Send',
+    sending: 'Sending…',
+    sector: {
+      q: 'What does your company do?',
+      options: ['Hardware shop', 'Clinic', 'Distribution', 'Accounting firm', 'Retail', 'Workshop', 'Hospitality', 'Something else'],
+      other: 'What is it?',
+    },
+    size: { q: 'How many of you are there?', options: ['Just me', '2 to 5', '6 to 20', '21 to 50', 'More than 50'] },
+    pains: {
+      q: 'What takes up most of your time?',
+      hint: 'Pick as many as you like.',
+      options: ['Invoices and bookkeeping', 'Answering customers', 'Orders and delivery notes', 'Social media', 'Bookings and calendar', 'Quotes'],
+      more: 'Tell us in your own words (optional)',
+      morePlaceholder: 'For example: every Monday we copy the orders from email into a spreadsheet by hand.',
+    },
+    contact: {
+      q: 'How should we get in touch?',
+      name: 'Your name',
+      company: 'Company',
+      optional: 'optional',
+      email: 'Email',
+      phone: 'Phone',
+      prefer: 'What do you prefer?',
+      channels: ['Email', 'Call', 'WhatsApp'],
+      privacy: 'We use these details only to reply to you. To have them deleted, write to {email}.',
+    },
+    need: {
+      sector: 'Pick what your company does.',
+      size: 'Pick how many of you there are.',
+      pains: 'Pick at least one, or tell us in your own words.',
+      name: 'Write your name.',
+      contact: 'Leave us an email or a phone number.',
+      email: 'That email does not look complete.',
+    },
+    failed: 'It could not be sent. Try again in a moment, or write to us at {email}.',
+    done: {
+      title: 'Got it.',
+      body: 'We have it. We will read it and get in touch to look at your company properly.',
+      back: 'Back to the home page',
+    },
+  },
   footer: {
     rights: 'Ghostaff',
     contact: 'Contact',
@@ -349,5 +443,12 @@ export const t = (lang: Lang) => strings[lang];
 /** Where «Entrar» goes: the app's sign-in, served at /app beside this site (app repo, desktop-web.md). */
 export const APP_SIGN_IN = '/app/entrar';
 
-/** The address «Cuéntanos tu empresa» and the footer write to. */
+/** The address the footer writes to, and the one the form offers when it cannot send. */
 export const CONTACT = 'hola@ghostaff.ai';
+
+/** Where «Cuéntanos tu empresa» goes: the form, in each language. */
+export const START = { es: '/empieza', en: '/en/start' } as const;
+
+/** Where the form posts: the engine's /leads on beta, where the founders' space lives (app repo,
+ *  apps/engine/src/leads.ts). PUBLIC_LEADS_URL points it at a local engine while developing. */
+export const LEADS_URL: string = import.meta.env.PUBLIC_LEADS_URL ?? 'https://engine-1002624835789.europe-west1.run.app/leads';

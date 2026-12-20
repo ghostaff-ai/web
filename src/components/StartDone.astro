@@ -1,0 +1,23 @@
+---
+// Where the form lands without scripts: the engine answers its post with this page.
+import { t, type Lang } from '../i18n/strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const d = t(lang).start.done;
+---
+<main id="contenido" class="done night">
+  <img src="/ghosts/incorporacion.png" alt="" width="140" height="140" />
+  <h1>{d.title}</h1>
+  <p>{d.body}</p>
+  <a class="pill" href={lang === 'es' ? '/' : '/en/'}>{d.back}</a>
+</main>
+
+<style>
+  .done { min-height: 100svh; display: grid; place-content: center; justify-items: start; padding: 6rem 16px 4rem; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
+  img { width: 110px; height: auto; animation: float 5s ease-in-out infinite; }
+  @keyframes float { 50% { translate: 0 -10px; } }
+  @media (prefers-reduced-motion: reduce) { img { animation: none; } }
+  h1 { font-family: var(--display); font-size: clamp(2.2rem, 6vw, 3.4rem); margin: 1rem 0 .6rem; }
+  p { color: var(--muted); line-height: 1.55; margin: 0 0 1.6rem; }
+  .pill { background: var(--accent); color: #1a0f08; text-decoration: none; font-weight: 600; padding: .9rem 1.4rem; border-radius: 999px; }
+</style>

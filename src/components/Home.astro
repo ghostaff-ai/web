@@ -9,12 +9,11 @@ import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
 import Story from './Story.astro';
 import Steps from './Steps.astro';
-import { t, CONTACT, type Lang } from '../i18n/strings';
+import { t, START, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = t(lang);
 const other = lang === 'es' ? '/en/' : '/';
-const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
 ---
 <Base lang={lang} alternate={other} toAppWhenSignedIn describesSite>
   <SiteHeader lang={lang} alternate={other} />
@@ -94,7 +93,7 @@ const mail = `mailto:${CONTACT}?subject=${encodeURIComponent(s.ctaSubject)}`;
       <div id="contacto" class="final">
         <h2>{s.final.title}</h2>
         <p>{s.final.body}</p>
-        <a class="pill" href={mail}>{s.cta}</a>
+        <a class="pill" href={START[lang]}>{s.cta}</a>
       </div>
     </section>
   </main>

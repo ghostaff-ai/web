@@ -1,0 +1,10 @@
+---
+import Base from '../../layouts/Base.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import StartForm from '../../components/StartForm.astro';
+import { START, t } from '../../i18n/strings';
+---
+<Base lang="en" title={t('en').start.title} alternate={START.es}>
+  <SiteHeader lang="en" alternate={START.es} />
+  <StartForm lang="en" />
+</Base>

@@ -1,0 +1,324 @@
+---
+// «Cuéntanos tu empresa»: four questions, asked one at a time by the Incorporación ghost, then
+// the answers go to the founders' space in the app (the engine's /leads, app repo). Without
+// scripts it is a plain form: every question on the page, posted to the same place, which
+// answers with the thank-you page. With them, one question per screen, a pick moves on by
+// itself, and the answers are sent without leaving the page.
+import { t, CONTACT, LEADS_URL, START, type Lang } from '../i18n/strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang);
+const f = s.start;
+const home = lang === 'es' ? '/' : '/en/';
+const thanks = new URL(`${START[lang]}/${lang === 'es' ? 'gracias' : 'thanks'}`, Astro.site).href;
+const total = 4;
+const step = (n: number) => f.step.replace('{n}', String(n)).replace('{total}', String(total));
+const mail = `<a href="mailto:${CONTACT}">${CONTACT}</a>`;
+---
+<main id="contenido" class="start night">
+  <div class="frame">
+    <div class="ghost" aria-hidden="true">
+      <img src="/ghosts/incorporacion.png" alt="" width="220" height="220" />
+    </div>
+    <div class="head">
+      <h1>{f.title}</h1>
+      <p class="intro">{f.intro}</p>
+      <ol class="progress" aria-hidden="true">
+        {Array.from({ length: total }, () => <li />)}
+      </ol>
+    </div>
+
+    <form method="post" action={LEADS_URL} novalidate data-total={total}>
+      <input type="hidden" name="lang" value={lang} />
+      <input type="hidden" name="next" value={thanks} />
+      {/* Left empty by people; bots fill it, and the engine drops what has it. */}
+      <div class="trap" aria-hidden="true">
+        <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+      </div>
+
+      <fieldset data-step="1" data-need={f.need.sector}>
+        <legend><small>{step(1)}</small>{f.sector.q}</legend>
+        <div class="tiles">
+          {f.sector.options.map((o, i) => (
+            <label class="tile">
+              <input type="radio" name="sector" value={o} data-other={i === f.sector.options.length - 1 ? '' : undefined} />
+              <kbd aria-hidden="true">{i + 1}</kbd><span>{o}</span>
+            </label>
+          ))}
+        </div>
+        <label class="field other" hidden>
+          <span>{f.sector.other}</span>
+          <input type="text" name="sector_other" maxlength="80" autocomplete="off" />
+        </label>
+      </fieldset>
+
+      <fieldset data-step="2" data-need={f.need.size}>
+        <legend><small>{step(2)}</small>{f.size.q}</legend>
+        <div class="tiles">
+          {f.size.options.map((o, i) => (
+            <label class="tile">
+              <input type="radio" name="size" value={o} />
+              <kbd aria-hidden="true">{i + 1}</kbd><span>{o}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset data-step="3" data-need={f.need.pains}>
+        <legend><small>{step(3)}</small>{f.pains.q}</legend>
+        <p class="hint">{f.pains.hint}</p>
+        <div class="tiles">
+          {f.pains.options.map((o, i) => (
+            <label class="tile">
+              <input type="checkbox" name="pains" value={o} />
+              <kbd aria-hidden="true">{i + 1}</kbd><span>{o}</span>
+            </label>
+          ))}
+        </div>
+        <label class="field">
+          <span>{f.pains.more}</span>
+          <textarea name="pains_text" rows="3" maxlength="1500" placeholder={f.pains.morePlaceholder}></textarea>
+        </label>
+      </fieldset>
+
+      <fieldset data-step="4" data-need-name={f.need.name} data-need-contact={f.need.contact} data-need-email={f.need.email}>
+        <legend><small>{step(4)}</small>{f.contact.q}</legend>
+        <div class="grid">
+          <label class="field">
+            <span>{f.contact.name}</span>
+            <input type="text" name="name" maxlength="120" autocomplete="name" required />
+          </label>
+          <label class="field">
+            <span>{f.contact.company} <em>{f.contact.optional}</em></span>
+            <input type="text" name="company" maxlength="120" autocomplete="organization" />
+          </label>
+          <label class="field">
+            <span>{f.contact.email}</span>
+            <input type="email" name="email" maxlength="200" autocomplete="email" inputmode="email" />
+          </label>
+          <label class="field">
+            <span>{f.contact.phone}</span>
+            <input type="tel" name="phone" maxlength="40" autocomplete="tel" inputmode="tel" />
+          </label>
+        </div>
+        <p class="hint">{f.contact.prefer}</p>
+        <div class="tiles row">
+          {f.contact.channels.map((o, i) => (
+            <label class="tile">
+              <input type="radio" name="channel" value={o} checked={i === 0} />
+              <span>{o}</span>
+            </label>
+          ))}
+        </div>
+        <p class="privacy" set:html={f.contact.privacy.replace('{email}', mail)} />
+      </fieldset>
+
+      <p class="alert" role="alert"></p>
+      <div class="nav">
+        <button type="button" class="back">{f.back}</button>
+        <button type="button" class="next pill">{f.next}</button>
+        <button type="submit" class="send pill" data-sending={f.sending}>{f.send}</button>
+      </div>
+    </form>
+
+    <section class="done" hidden tabindex="-1" aria-labelledby="done-title">
+      <h2 id="done-title">{f.done.title}</h2>
+      <p>{f.done.body}</p>
+      <a class="pill" href={home}>{f.done.back}</a>
+    </section>
+    <template id="failed"><Fragment set:html={f.failed.replace('{email}', mail)} /></template>
+  </div>
+</main>
+
+<script>
+  // One question per screen. Nothing here runs without scripts: the form then posts as it is.
+  const form = document.querySelector<HTMLFormElement>('.start form')!;
+  const steps = [...form.querySelectorAll<HTMLFieldSetElement>('fieldset')];
+  const bars = [...document.querySelectorAll<HTMLLIElement>('.progress li')];
+  const alert = form.querySelector<HTMLParagraphElement>('.alert')!;
+  const back = form.querySelector<HTMLButtonElement>('.back')!;
+  const next = form.querySelector<HTMLButtonElement>('.next')!;
+  const send = form.querySelector<HTMLButtonElement>('.send')!;
+  const done = document.querySelector<HTMLElement>('.start .done')!;
+  const other = form.querySelector<HTMLLabelElement>('.other')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let at = 0;
+
+  form.classList.add('live');
+
+  function show(i: number, focus = true) {
+    at = i;
+    form.closest('main')!.dataset.step = String(i);
+    steps.forEach((s, k) => { s.hidden = k !== i; });
+    bars.forEach((b, k) => b.classList.toggle('on', k <= i));
+    back.hidden = i === 0;
+    next.hidden = i === steps.length - 1;
+    send.hidden = i !== steps.length - 1;
+    alert.textContent = '';
+    if (!still.matches) {
+      steps[i].animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 260, easing: 'ease-out' });
+    }
+    if (focus) (steps[i].querySelector<HTMLElement>('input:checked, input:not([type=hidden]), textarea') ?? steps[i]).focus({ preventScroll: true });
+  }
+
+  const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | RadioNodeList | null)?.value?.trim() ?? '';
+
+  /** The message for what this step still needs, or nothing. */
+  function missing(i: number): string {
+    const s = steps[i];
+    const need = s.dataset.need ?? '';
+    if (i === 0) return value('sector') && (other.hidden || value('sector_other')) ? '' : need;
+    if (i === 1) return value('size') ? '' : need;
+    if (i === 2) return s.querySelector('input:checked') || value('pains_text') ? '' : need;
+    if (!value('name')) return s.dataset.needName ?? '';
+    const email = value('email'), phone = value('phone');
+    if (!email && !phone) return s.dataset.needContact ?? '';
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return s.dataset.needEmail ?? '';
+    return '';
+  }
+
+  function forward() {
+    const m = missing(at);
+    if (m) { alert.textContent = m; return; }
+    if (at < steps.length - 1) show(at + 1);
+  }
+
+  back.addEventListener('click', () => show(Math.max(0, at - 1)));
+  next.addEventListener('click', forward);
+
+  // A single choice moves on by itself; «Otra» asks which first.
+  form.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    alert.textContent = '';
+    if (input.name === 'sector') {
+      other.hidden = !('other' in input.dataset);
+      if (!other.hidden) { other.querySelector('input')!.focus(); return; }
+    }
+    if (input.type === 'radio' && (input.name === 'sector' || input.name === 'size')) setTimeout(forward, 220);
+  });
+
+  // Keys: a number picks that option, Enter goes on (a new line inside the text box).
+  form.addEventListener('keydown', (e) => {
+    const target = e.target as HTMLElement;
+    const typing = target.matches('input[type=text], input[type=email], input[type=tel], textarea');
+    if (e.key === 'Enter' && !(target instanceof HTMLTextAreaElement) && !target.matches('button')) {
+      e.preventDefault();
+      if (at < steps.length - 1) forward(); else form.requestSubmit();
+      return;
+    }
+    if (!typing && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const input = steps[at].querySelectorAll<HTMLInputElement>('.tiles input')[Number(e.key) - 1];
+      if (input) { input.click(); input.focus(); }
+    }
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const m = missing(at);
+    if (m) { alert.textContent = m; return; }
+    const label = send.textContent;
+    send.disabled = true; send.textContent = send.dataset.sending ?? label;
+    try {
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+      form.hidden = true;
+      document.querySelector('.start .head')!.setAttribute('hidden', '');
+      done.hidden = false;
+      done.focus();
+    } catch {
+      alert.innerHTML = document.querySelector<HTMLTemplateElement>('#failed')!.innerHTML;
+    } finally {
+      send.disabled = false; send.textContent = label;
+    }
+  });
+
+  show(0, false);
+</script>
+
+<style>
+  .start { min-height: 100svh; display: grid; place-items: center; padding: 6.5rem 16px 4rem; box-sizing: border-box;
+    background: radial-gradient(60rem 40rem at 15% 0%, #6c4df533, transparent 60%), radial-gradient(50rem 36rem at 100% 100%, #ff8a4c22, transparent 60%), var(--ground); }
+  .frame { width: min(760px, 100%); display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: 28px; }
+  .ghost { grid-row: span 3; }
+  .ghost img { width: 120px; height: auto; animation: float 5s ease-in-out infinite; filter: drop-shadow(0 18px 30px #6c4df566); }
+  @keyframes float { 50% { translate: 0 -10px; } }
+  @media (prefers-reduced-motion: reduce) { .ghost img { animation: none; } }
+  h1 { font-family: var(--display); font-weight: 600; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin: 0 0 .5rem; }
+  .intro { color: var(--muted); margin: 0 0 1.4rem; max-width: 52ch; line-height: 1.5; }
+  .progress { display: none; list-style: none; padding: 0; margin: 0 0 1.6rem; gap: 6px; }
+  .progress li { flex: 1; height: 4px; border-radius: 4px; background: var(--line); transition: background .3s; }
+  .progress li.on { background: var(--accent); }
+  .start:has(form.live) .progress { display: flex; }
+
+  fieldset { border: 0; padding: 0; margin: 0 0 2.2rem; min-width: 0; }
+  form.live fieldset { margin-bottom: 1.2rem; }
+  legend { font-family: var(--display); font-weight: 600; font-size: clamp(1.4rem, 3.4vw, 1.9rem); line-height: 1.15; padding: 0; margin-bottom: 1rem; }
+  legend small { display: block; font: 500 .85rem var(--body); color: var(--accent); margin-bottom: .4rem; }
+  .hint { color: var(--muted); margin: -.4rem 0 1rem; font-size: .95rem; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 10px; }
+  .tiles.row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border-radius: 14px;
+    background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: box-shadow .15s, background .15s, transform .15s; }
+  .tile:hover { box-shadow: inset 0 0 0 1px var(--muted); }
+  .tile input { position: absolute; opacity: 0; pointer-events: none; }
+  .tile:has(input:checked) { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent); }
+  .tile:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .tile:active { transform: scale(.98); }
+  .tile span { font-weight: 500; }
+  kbd { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; font: 600 .8rem var(--body);
+    color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+  .tile:has(input:checked) kbd { color: var(--ground); background: var(--accent); box-shadow: none; }
+  @media (hover: none) { kbd { display: none; } }
+
+  .field { display: grid; gap: 6px; margin-top: 14px; }
+  .field span { font-size: .92rem; color: var(--muted); }
+  .field em { font-style: normal; opacity: .75; }
+  input[type=text], input[type=email], input[type=tel], textarea { font: 16px/1.4 var(--body); color: var(--ink); background: var(--surface);
+    border: 0; box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; padding: 13px 14px; width: 100%; box-sizing: border-box; }
+  input:focus, textarea:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  textarea { resize: vertical; min-height: 92px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+  .grid .field:first-child { margin-top: 0; }
+  .grid .field:nth-child(2) { margin-top: 0; }
+  .privacy { color: var(--muted); font-size: .85rem; margin: 1.2rem 0 0; line-height: 1.5; }
+  .privacy :global(a), .alert :global(a) { color: var(--ink); }
+  .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+  .alert { min-height: 1.4em; margin: 0 0 .6rem; color: #ffb08a; font-size: .95rem; }
+  .alert:empty { min-height: 0; }
+  .nav { display: flex; gap: 10px; align-items: center; }
+  .nav .back { margin-right: auto; }
+  form:not(.live) .back, form:not(.live) .next { display: none; }
+  form:not(.live) .nav { justify-content: flex-end; }
+  button { font: 600 1rem var(--body); cursor: pointer; border: 0; min-height: 48px; padding: 0 1.4rem; border-radius: 999px; }
+  .back { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+  .back:hover { color: var(--ink); }
+  .pill { background: var(--accent); color: #1a0f08; text-decoration: none; display: inline-grid; place-items: center; }
+  .pill:hover { filter: brightness(1.06); }
+  button:disabled { opacity: .6; cursor: progress; }
+  [hidden] { display: none !important; }
+
+  .done { text-align: left; outline: none; }
+  .done h2 { font-family: var(--display); font-size: clamp(2.2rem, 6vw, 3.4rem); margin: 0 0 .6rem; }
+  .done p { color: var(--muted); max-width: 46ch; line-height: 1.55; margin: 0 0 1.6rem; }
+  .done .pill { min-height: 48px; padding: 0 1.4rem; border-radius: 999px; }
+
+  @media (max-width: 640px) {
+    .start { padding-top: 5.5rem; }
+    /* A phone: the ghost beside the title, and past the first question the intro gives way. */
+    .frame { grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; }
+    .head { display: contents; }
+    .ghost { grid-row: auto; align-self: center; }
+    .ghost img { width: 56px; }
+    h1 { margin: 0; }
+    .intro, .progress { grid-column: 1 / -1; }
+    .intro { margin-top: .8rem; }
+    .start:not([data-step="0"]) .intro { display: none; }
+    .start:not([data-step="0"]) .progress { margin-top: 1rem; }
+    form, .done { grid-column: 1 / -1; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .grid .field:nth-child(2) { margin-top: 14px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
