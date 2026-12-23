@@ -5,6 +5,7 @@
 // switching on, the first month's saving counting up. Without scripts or under
 // reduced motion they are already on the table, every screen in its final state.
 import '@fontsource/anton';
+import Ghost from './Ghost.astro';
 import { t, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -43,7 +44,7 @@ const tilt = [-2, 1.5, -1, 2];
               <>
                 {plan.map((p) => (
                   <div class="pl">
-                    <img src={`/ghosts/${p.ghost}.png`} alt="" width="26" height="26" loading="lazy" decoding="async" />
+                    <Ghost ghost={p.ghost} size={26} loading="lazy" decoding="async" />
                     <div>{p.name}<i><b style={`--w: ${(p.hours / most) * 100}%`}></b></i></div>
                     <strong>{p.hours} h</strong>
                   </div>
@@ -53,7 +54,7 @@ const tilt = [-2, 1.5, -1, 2];
             )}
             {i === 2 && plan.map((p) => (
               <div class="on">
-                <img src={`/ghosts/${p.ghost}.png`} alt="" width="26" height="26" loading="lazy" decoding="async" />
+                <Ghost ghost={p.ghost} size={26} loading="lazy" decoding="async" />
                 <div>{p.name}</div>
                 <em><span>{st.setting}</span><span>{st.running}</span></em>
               </div>

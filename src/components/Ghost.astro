@@ -1,0 +1,25 @@
+---
+// One of the app's ghosts, at the size it is shown: a small WebP made at build time from the originals
+// (src/assets/ghosts, copies of the app's apps/mobile/assets/ghosts). The page picks by the visitor's screen.
+import { getImage } from 'astro:assets';
+import type { HTMLAttributes } from 'astro/types';
+import { ghosts } from '../assets/ghosts';
+interface Props extends Omit<HTMLAttributes<'img'>, 'src' | 'srcset' | 'width' | 'height'> {
+  ghost: string;
+  /** The largest it is shown, in CSS pixels. */
+  size: number;
+}
+const { ghost, size, alt = '', ...rest } = Astro.props;
+const original = ghosts[ghost];
+if (!original) throw new Error(`no ghost «${ghost}» in src/assets/ghosts`);
+
+// Few widths on purpose: the same ghost shown at 26 and at 48 px is then one download, not two.
+const WIDTHS = [72, 144, 256];
+const files = await Promise.all(WIDTHS.map((width) => getImage({ src: original, width, format: 'webp', quality: 90 })));
+const fileFor = (pixels: number) => files[WIDTHS.findIndex((w) => w >= pixels)] ?? files.at(-1)!;
+// A browser takes a density's file for screens a little above it too (up to the geometric mean with the next one:
+// 1.41 for 1x, 2.45 for 2x), so each file covers those.
+const [x1, x2, x3] = [Math.SQRT2, Math.sqrt(6), 3].map((density) => fileFor(size * density).src);
+const srcset = [`${x1} 1x`, x2 !== x1 && `${x2} 2x`, x3 !== x2 && `${x3} 3x`].filter(Boolean).join(', ');
+---
+<img src={x1} srcset={srcset} alt={alt} width={size} height={size} {...rest} />
