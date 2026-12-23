@@ -8,6 +8,7 @@
 // src/scripts/story.ts plays it. Without scripts, under reduced motion or with
 // Data Saver on it is a plain block: the hero over the first frame, then the four
 // screens and the phone.
+import Ghost from './Ghost.astro';
 import { t, START, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -70,7 +71,7 @@ const digits = [...'0123456789'];
         return (
           <article class="panel" aria-label={x.name} data-done={f.done} data-time={x.time} data-lift={f.lift} data-name={x.name}>
             <header>
-              <img src={`/ghosts/${f.ghost}.png`} alt="" width="34" height="34" decoding="async" />
+              <Ghost ghost={f.ghost} size={34} decoding="async" />
               <b>{x.name}</b>
               <span class="state"><i></i><svg viewBox="0 0 24 24" set:html={icon.check} /><span class="w">{st.working}</span><span class="d">{x.state}</span></span>
             </header>
@@ -108,7 +109,7 @@ const digits = [...'0123456789'];
 
     <p class="end">{st.end}</p>
     <div class="phone" role="group" aria-label={st.phone.label}>
-      <p class="from"><img src="/ghosts/base.png" alt="" width="32" height="32" decoding="async" /><b>{st.phone.from}</b><time>{st.phone.time}</time></p>
+      <p class="from"><Ghost ghost="base" size={32} decoding="async" /><b>{st.phone.from}</b><time>{st.phone.time}</time></p>
       <p class="msg">{st.phone.body}</p>
       <ul>{floors.map((f) => <li><time>{st[f.key].time}</time>{st[f.key].did}</li>)}</ul>
       <p class="acts" aria-hidden="true"><span>{st.phone.look}</span><span>{st.phone.yes}</span></p>
