@@ -4,7 +4,11 @@
     "predeploy": ["test -f dist/app/index.html || { echo 'dist/app is missing: run pnpm build:all'; exit 1; }"],
     "cleanUrls": true,
     "ignore": ["firebase.json", "**/.*"],
-    "rewrites": [{ "source": "/app/**", "destination": "/app/index.html" }],
+    "rewrites": [
+      { "source": "/app", "destination": "/app/index.html" },
+      { "source": "/app/!(_expo|assets)", "destination": "/app/index.html" },
+      { "source": "/app/!(_expo|assets)/**", "destination": "/app/index.html" }
+    ],
     "headers": [
       {
         "source": "**",
