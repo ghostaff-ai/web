@@ -32,6 +32,8 @@ rm -rf "$WEB/dist/app"
 APP_ENV=beta OUT="$WEB/dist/app" pnpm --dir "$APP" --filter ghostaff-mobile export:web:hosted
 
 test -f "$WEB/dist/app/index.html"
+# Three.js back in what every visit to the app downloads (the app's docs/plans/ongoing/desktop-web.md, «The first load»).
+node "$APP/apps/mobile/scripts/check-first-load.mjs" "$WEB/dist/app"
 # A build that still points at a laptop's local Supabase must never reach ghostaff.ai.
 if grep -rqs -e "127.0.0.1:54321" -e "localhost:54321" "$WEB/dist/app/_expo"; then
   echo "dist/app talks to a local Supabase, not beta: not deployable" >&2
