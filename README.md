@@ -11,7 +11,9 @@ cd ~/githubs/ghostaff-ai/web && pnpm install && pnpm dev
 
 ## Checks
 
-`pnpm check` (types) and `pnpm build` run on every pull request (`.github/workflows/ci.yml`).
+`pnpm check` (types), `pnpm build` and `pnpm check:cache` run on every pull request (`.github/workflows/ci.yml`).
+The last one asks the Hosting emulator how long each kind of file is kept (`firebase.json`, `headers`): files
+with a content hash in their name for a year, the app's page never.
 
 ## Deploy (Firebase Hosting, `ghostaff-prod`)
 

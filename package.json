@@ -12,7 +12,8 @@
     "build:all": "bash scripts/build-with-app.sh",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "check:cache": "node scripts/check-cache-headers.mjs"
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^5.3.0",
