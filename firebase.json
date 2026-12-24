@@ -37,6 +37,10 @@
       {
         "source": "**/*.@(glb|png|webp|svg|ico|woff2)",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+      },
+      {
+        "regex": "^/app/assets/.*\\.[0-9a-f]{32}\\.[a-z0-9]+$",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
       }
     ]
   },
