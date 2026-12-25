@@ -41,6 +41,13 @@ pnpm build:all && firebase hosting:channel:deploy preview --expires 30d   # a pr
 pnpm build:all && firebase deploy --only hosting                          # live
 ```
 
+After exporting the app, `pnpm build:all` runs three of its scripts (`apps/mobile/scripts/`), and any that
+fails stops the deploy: `finish-web-build.mjs` moves the packages to a file browsers keep from one deploy to
+the next (`__vendor-<hash>.js`), `check-first-load.mjs` looks at what every visit downloads, and
+`smoke-web-build.mjs` opens the build in a headless Chrome or Chromium, cut off from the network, and expects
+the sign-in screen. GitHub's runner brings Chrome; a laptop needs one installed. `pnpm check:build` checks
+that they all run and that each one can stop the build.
+
 `pnpm build` alone builds only this site, without `/app`; `firebase.json`'s predeploy refuses to deploy that. To look at both locally,
 `pnpm build:all && firebase emulators:start --only hosting --project demo-ghostaff` (port 5055).
 
