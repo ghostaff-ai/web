@@ -73,11 +73,11 @@ def samples():
     def span(a, b, n, end=False):
         for k in range(n + (1 if end else 0)):
             ps.append(a + (b - a) * k / n)
-    span(0, HERO_END, 30)   # dense: the owner leaves, the lights go off and the agents appear
+    span(0, HERO_END, 48)   # dense: the owner leaves, the lights go off and the agents appear
     for i, b in enumerate(BEATS):
-        span(b['s'] if i else HERO_END, b['a'], 14)
-        span(b['a'], b['e'], 16)
-    span(BEATS[-1]['e'], FINAL[1], 22)
+        span(b['s'] if i else HERO_END, b['a'], 28)
+        span(b['a'], b['e'], 24)
+    span(BEATS[-1]['e'], FINAL[1], 36)
     span(FINAL[1], 1, 6, end=True)
     return [round(p, 5) for p in ps]
 
@@ -482,8 +482,8 @@ def portal(B):
     PORTAL['door'] = door
 
 def place_portal(p):
-    """The door opens as the owner comes down to it and shuts behind him."""
-    PORTAL['door'].rotation_euler.z = -1.4 * smooth(p, (.0125, .0155)) * (1 - smooth(p, (.0205, .024)))
+    """The door is opening as the film starts, and shuts behind the owner."""
+    PORTAL['door'].rotation_euler.z = -1.4 * smooth(p, (-.002, .003)) * (1 - smooth(p, (.008, .012)))
 
 def bookcase(x, z):
     """A bookcase against the back wall, books on four of its shelves and a plant on another."""
@@ -650,8 +650,8 @@ def ghost_at(name, x, y, z):
         SPOT[name] = root.matrix_world.inverted() @ c
 
 # ---------------------------------------------------------------- the owner, leaving at closing time
-# A dark figure in a coat with a briefcase: first at the top floor's window, then out of the shop's door
-# and off along the pavement while the agents appear behind. Seen from the street, a silhouette.
+# A dark figure in a coat with a briefcase: he comes out of the building's street door and walks off to the
+# right along the pavement while the agents appear behind him. Seen from the street, a silhouette.
 OWNER = {}
 def owner():
     root = bpy.data.objects.new('owner', None); coll('story').objects.link(root)
@@ -698,17 +698,16 @@ def owner():
     OWNER.update(root=root, legs=legs, arms=arms, parts=parts)
 
 def owner_path(p):
-    """Where the owner is at p, which way he faces, and how far into his walk (None: not in the scene)."""
-    z2 = fl(2)
-    if p < .008:   # at the top floor's window, then back into the room as the light goes off
-        t = smooth(p, (.003, .008))
-        return Vector((15.4, .75 + 2.2 * t, z2)), math.pi * t, 2.2 * t
-    if p < .015 or p > .049: return None
-    door, kerb, away = Vector((16.65, 2.2, 0)), Vector((16.4, -1.3, 0)), Vector((3.0, -1.3, 0))
-    a = smooth(p, (.015, .021))
-    if p < .021: return door.lerp(kerb, a), 0., 1.7 * a
-    b = min(1, (p - .021) / .028)
-    return kerb.lerp(away, b), -math.pi / 2, 1.7 + 13.4 * b
+    """Where the owner is at p, which way he faces, and how far into his walk (None: not in the scene).
+    He is already at the street door, opening it; he steps out onto the pavement, turns right and walks
+    away along the street, out of the shot, while the camera opens out onto the building."""
+    if p > .03: return None
+    inside, step, away = Vector((16.65, .5, 0)), Vector((16.7, -1.0, 0)), Vector((34.0, -1.0, 0))
+    if p < .007:
+        a = smooth(p, (.0015, .007))
+        return inside.lerp(step, a), 0., 1.5 * a
+    b = (p - .007) / .023
+    return step.lerp(away, b), math.pi / 2 * smooth(p, (.006, .0095)), 1.5 + 17.3 * b
 
 def place_owner(p):
     at = owner_path(p)
@@ -965,16 +964,15 @@ def keys():
     k = []
     # Hero: from the pavement across the street, looking up at the corner; the headline sits on the sky.
     hero = dict(target=Vector((W * .5, 0, 6.5)), el=-.29, dist=17.3, lens=16 if D_ else 17, f=16, sx=.5, sy=.66 if D_ else .7)
-    # The opening, from the same spot across the street with a long lens: close on the owner at the top
-    # floor's window, down to the shop's door as he comes out, then along with him while the lens widens
-    # to the whole building, where the agents are appearing.
+    # The opening, from the same spot across the street with a long lens: close on the street door as the
+    # owner opens it and steps out; he turns right and walks off along the pavement, and the camera lets him
+    # go, swinging left and widening to the whole building, where the agents are appearing.
     eye = hero['target'] + Vector((math.sin(.37) * math.cos(-.29), -math.cos(.37) * math.cos(-.29), math.sin(-.29))) * 17.3
-    at = lambda p, dz=1.: owner_path(p)[0] + Vector((0, 0, dz))
-    k.append((0, aim(eye, at(0, 1.1), 4.2)))
-    k.append((.007, aim(eye, at(0, 1.0), 4.0)))
-    k.append((.016, aim(eye, Vector((16.6, .2, 1.6)), 4.6)))
-    k.append((.022, aim(eye, at(.022, 1.2), 5.0)))
-    k.append((.034, aim(eye, (at(.034, 1.) + Vector((W * .5, 0, 5.))) / 2, 11.)))
+    k.append((0, aim(eye, Vector((16.65, -.1, 1.5)), 3.4)))
+    k.append((.006, aim(eye, Vector((16.85, -.8, 1.25)), 3.8)))
+    k.append((.013, aim(eye, Vector((18.2, -.6, 1.7)), 5.6)))
+    k.append((.021, aim(eye, Vector((14.0, 0, 3.0)), 9.)))
+    k.append((.034, aim(eye, Vector((10.0, 0, 5.0)), 13.)))
     k.append((HERO_END, {**hero, 'az': .33, 'dist': 16.5}))
     lens = 35 if D_ else 30
     for n, g in enumerate(STORY):
@@ -1103,7 +1101,7 @@ a, b = (int(x) for x in opt('--frames', f'0:{len(PS)}').split(':'))
 meta_path = f'{OUT}/frames.json'
 meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
 meta.update({'w': sc.render.resolution_x, 'h': sc.render.resolution_y, 'p': PS})
-meta.setdefault('spots', [None] * len(PS))
+meta['spots'] = (meta.get('spots', []) + [None] * len(PS))[:len(PS)]   # the frame count may have changed
 for n in range(a, min(b, len(PS))):
     apply(PS[n])
     meta['spots'][n] = spots_now()

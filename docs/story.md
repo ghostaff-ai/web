@@ -3,11 +3,11 @@
 The home page opens on a small company's building on a neighbourhood corner at dusk, rendered in
 Blender: a shop and its warehouse on the ground floor, two office floors above, the street and the
 neighbourhood around it. The first scroll is the end of the working day, seen from across the street
-with a long lens that widens as it goes: close on the owner, a figure in a coat with a briefcase, at the
-top floor's window; the rooms' lights go off, top floor first; he comes down to the building's street
-door (the portal on the right, with its hall and stairs; the shop has its own glass door on the left of
-its window), out onto the pavement and off along it, while the lens opens onto the whole building and
-the agents appear in the dark rooms behind him, each with a violet flash that leaves its room dimly lit
+with a long lens that widens as it goes: close on the building's street door (the portal on the right,
+with its hall and stairs; the shop has its own glass door on the left of its window) as the owner, a
+figure in a coat with a briefcase, opens it and steps out. He turns right and walks off along the
+pavement, out of the shot, and the camera lets him go: it swings left and opens onto the whole building
+while the rooms' lights go off, top floor first, and the agents appear in the dark rooms behind him, each with a violet flash that leaves its room dimly lit
 (`owner_path`, `portal`, `lights_off` and `appear` in `render/scene.py`, inside the hero). He is built
 from simple shapes on purpose: he reads as a silhouette, never as a particular person. The office floors
 end at a back wall with a door, bookcases, pictures and a clock (`dress`), so they read as real rooms.
@@ -24,7 +24,8 @@ company name.
 - `src/components/Story.astro`: the hero and the story's markup; the words are `story` in
   `src/i18n/strings.ts`.
 - `src/scripts/story.ts` plays it. The section is tall and its stage sticks. The scroll picks the
-  frame and draws it on a canvas, fading the next one in, and moves the screens, lines, clock and
+  frame nearest to it and draws it alone on a canvas (two frames are never blended, or a moving thing
+  would show twice), and moves the screens, lines, clock and
   phone. Frames load from coarse to fine (every 8th, then every 2nd, then the rest), so the scroll
   works from the first second; the nearest loaded frame stands in for one still on its way.
 - Without scripts, under reduced motion or with Data Saver on, it is a plain block: the hero over
@@ -32,7 +33,7 @@ company name.
 
 ## The frames
 
-`public/story/<cut>/`: `f000.webp` to `f178.webp` and `frames.json`, which gives each frame's scroll
+`public/story/<cut>/`: `f000.webp` to `f298.webp` and `frames.json`, which gives each frame's scroll
 position (`p`) and where each agent's spot is on it, so the line to its screen starts from what the
 agent holds. Two cuts: `desktop`, 1920×1080, for the side layout (at least 980 px wide and wider than
 6:5), and `mobile`, 900×1600, for the rest. `public/story/photo.webp` is the photo in Marketing's

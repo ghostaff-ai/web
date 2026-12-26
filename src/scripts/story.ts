@@ -77,7 +77,11 @@ export function mountStory(section: HTMLElement) {
   }
   const ready = () => { const f = films[cutNow()]; return f?.meta && f.ok[0] ? f : null; };
 
-  /** Draws the frame for p, and the next one faded in over it; returns where each agent's spot is on the screen. */
+  /**
+   * Draws the frame nearest to p, alone: two frames are never blended, so nothing shows in two places at
+   * once (render/scene.py renders frames densely where things move). Returns where each agent's spot is on
+   * the screen, as on that frame.
+   */
   function drawFilm(f: Film, p: number) {
     const { p: P, w, h, spots: at } = f.meta!;
     const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
@@ -86,23 +90,15 @@ export function mountStory(section: HTMLElement) {
       canvas.height = Math.round(H * dpr);
     }
     let k = 0;
-    while (k < P.length - 2 && p >= P[k + 1]) k++;
-    const t = clamp((p - P[k]) / (P[k + 1] - P[k]), 0, 1);
+    while (k < P.length - 1 && p >= (P[k] + P[k + 1]) / 2) k++;
     const s = Math.max(W / w, H / h), ox = (W - w * s) / 2, oy = (H - h * s) / 2;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // The nearest frame that has loaded stands in for one still on its way.
     let a = k;
     for (let d = 0; d < P.length && !f.ok[a]; d++) a = f.ok[k - d] ? k - d : f.ok[k + d] ? k + d : a;
-    ctx.globalAlpha = 1;
     if (f.ok[a]) ctx.drawImage(f.imgs[a], ox, oy, w * s, h * s);
-    if (a === k && t > 0 && f.ok[k + 1]) {
-      ctx.globalAlpha = t;
-      ctx.drawImage(f.imgs[k + 1], ox, oy, w * s, h * s);
-      ctx.globalAlpha = 1;
-    }
     return (i: number): [number, number] => {
-      const s0 = at[k]?.[i], s1 = at[k + 1]?.[i];
-      const [x, y] = s0 && s1 ? [s0[0] + (s1[0] - s0[0]) * t, s0[1] + (s1[1] - s0[1]) * t] : (s0 ?? s1 ?? [0.5, 0.5]);
+      const [x, y] = at[a]?.[i] ?? [0.5, 0.5];
       return [ox + x * w * s, oy + y * h * s];
     };
   }
