@@ -49,6 +49,7 @@ def ceil(i):
     return GF if i == 0 else fl(i) + FH
 TOP = ceil(2) + SLAB                    # the roof
 GHOST_H = 1.4
+BACK = 8.6                              # the office floors' back wall: their rooms end here
 # The agents in the page's order (src/components/Story.astro): Contabilidad on the second floor, Atención
 # on the first, Marketing in the shop and Compras in the warehouse beside it. The camera goes down the front.
 STORY = ['finanzas', 'secretaria', 'redes', 'base']
@@ -94,9 +95,9 @@ def reset():
             for d in devs: d.use = d.type == kind
             break
     sc.cycles.device = 'GPU'
-    sc.cycles.samples = int(opt('--samples', 48))
+    sc.cycles.samples = int(opt('--samples', 64))
     sc.cycles.use_adaptive_sampling = True
-    sc.cycles.adaptive_threshold = .02
+    sc.cycles.adaptive_threshold = .015
     sc.cycles.use_denoising = True
     sc.cycles.denoiser = 'OPENIMAGEDENOISE'
     sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = 6, 3, 3
@@ -267,7 +268,12 @@ M = {}
 def materials():
     M['slab'] = tex_mat('slab', 'concrete_floor_02', size=3, tint=hexc('#b8b4ae'))
     M['ceiling'] = mat('ceiling', hexc('#e9e8e4'), rough=.8)
-    M['wall'] = mat('wall', hexc('#efe9df'), rough=.8)
+    M['wall'] = tex_mat('wall', 'beige_wall_001', size=2.5, tint=hexc('#ffffff'))
+    M['skirting'] = mat('skirting', hexc('#3b2f27'), rough=.45)
+    M['door_wood'] = tex_mat('door_wood', 'grey_oak_veneer_01', size=1.2, tint=hexc('#5a4030'))
+    M['brass'] = mat('brass', hexc('#b8914a'), rough=.3, metal=1.)
+    M['rug'] = tex_mat('rug', 'poly_wool_herringbone', size=.8, tint=hexc('#8a7a6a'))
+    M['lamp'] = emit_mat('lamp', hexc('#ffd7a0'), 12.0)
     M['oak'] = tex_mat('oak', 'grey_oak_veneer_01', size=1.6)
     M['floor_oak'] = tex_mat('floor_oak', 'laminate_floor_02', size=2.2)
     M['marble'] = tex_mat('marble', 'marble_01', size=2.0, rough_k=.5)
@@ -396,11 +402,17 @@ def building():
     B.quad([(0, 0, TOP + .21), (W, 0, TOP + .21), (W, D, TOP + .21), (0, D, TOP + .21)], M['roof'])
     B.box(-.3, W, -.3, D, TOP + .2, TOP + .9, M['plaster'])
     # Ground floor front: the warehouse's roller door, rolled up; the shop window and the shop door.
-    hw, shop, door = (.6, 5.4, 0, 3.6), (6.6, 15.4, .55, 3.5), (15.9, 17.4, 0, 3.1)
-    wall(B, 'y', -.3, .3, 0, W, 0, z1, [hw, shop, door], M['stone'])
+    # The shop's window in three panes, its glass door in the middle; on the right the building's own
+    # street door (the portal), to a hall with the stairs up to the offices.
+    hw, door = (.6, 5.4, 0, 3.6), (15.9, 17.4, 0, 3.1)
+    shop = [(6.6, 9.53, 0, 3.5), (9.53, 15.4, .55, 3.5)]
+    wall(B, 'y', -.3, .3, 0, W, 0, z1, [hw, *shop, door], M['stone'])
     B.box(.5, 5.5, -.5, -.3, 3.45, 3.75, M['shutter'])
-    glazing(B, 6.6, 15.4, -.15, .55, 3.5, splits=(9.53, 12.47))
-    glazing(B, 15.9, 17.4, -.15, 0, 3.1)
+    glazing(B, 9.53, 15.4, -.15, .55, 3.5, splits=(12.47,))
+    glazing(B, 6.6, 9.53, -.15, 0, 3.5, splits=(8.065,))
+    B.box(6.6, 9.53, -.2, -.1, 2.45, 2.53, M['steel'])                           # the door's transom
+    for x in (7.85, 8.28): B.box(x - .015, x + .015, -.26, -.22, .9, 1.3, M['steel'])     # its handles
+    portal(B)
     # The sign band over the shop, its awning, and the warehouse's sign.
     B.box(6.4, 17.6, -.45, -.3, 3.62, 4.12, M['signboard'])
     text('SUMINISTROS', 12.0, -.47, 3.88, .5, M['signlight'])
@@ -437,6 +449,95 @@ def building():
         ZONE[g]['lights'].append(key_light(g))
         ghost_at(g, *GPOS[g][:2], GPOS[g][2] + .5)
 
+PORTAL = {}
+def portal(B):
+    """The building's street door, its hall and the first flight of stairs up to the offices."""
+    x0, x1, y1 = 15.65, W - .3, 5.0
+    B.box(15.5, x0, 0, y1, 0, GF, M['wall']); B.box(15.5, x1, y1, y1 + .15, 0, GF, M['wall'])
+    B.box(x0, x1, 0, y1, GF - .32, GF - .3, M['ceiling'])                       # its lower ceiling
+    plane('hall.floor', [(x0, 0, .008), (x1, 0, .008), (x1, y1, .008), (x0, y1, .008)], M['marble'], c='story')
+    for k in range(11):                                                         # the stairs, rising to the back
+        B.box(16.05, x1, 2.8 + k * .2, y1, k * .17, (k + 1) * .17, M['marble'])
+    B.box(16.0, 16.05, 2.8, y1, .9, .95, M['steel'])
+    B.box(x0, x0 + .06, 1.0, 1.9, 1.1, 1.7, M['brass'])                          # the letterboxes
+    plane('hall.lamp', [(16.4, 1.2, GF - .33), (16.4, 1.8, GF - .33), (17.0, 1.8, GF - .33), (17.0, 1.2, GF - .33)], M['lamp'], c='story')
+    ld = bpy.data.lights.new('hall.light', 'AREA'); ld.size = .6; ld.energy = 60; ld.color = hexc('#ffd9a8')
+    lo = bpy.data.objects.new('hall.light', ld); lo.location = (16.7, 1.5, GF - .36)
+    lo.visible_camera = lo.visible_glossy = False; coll('story').objects.link(lo)
+    # Outside: the lintel, the house number and a lamp beside the door.
+    B.box(15.9, 17.4, -.22, -.1, 3.0, 3.1, M['steel'])
+    text('14', 16.65, -.32, 3.32, .26, M['brass'])
+    B.box(17.55, 17.75, -.42, -.3, 2.35, 2.75, M['steel'])
+    plane('portal.lamp', [(17.57, -.425, 2.4), (17.73, -.425, 2.4), (17.73, -.425, 2.7), (17.57, -.425, 2.7)], M['lamp'], c='story')
+    pd = bpy.data.lights.new('portal.light', 'POINT'); pd.energy = 25; pd.color = hexc('#ffc98a'); pd.shadow_soft_size = .1
+    po = bpy.data.objects.new('portal.light', pd); po.location = (17.65, -.6, 2.55); coll('story').objects.link(po)
+    # The door: dark wood with a tall glass pane, hinged on the right, opening inward.
+    D_ = Batch('portal.door', c='story')
+    w = 17.35 - 15.95
+    D_.box(-w, 0, -.03, .03, 0, 1.05, M['door_wood']); D_.box(-w, 0, -.03, .03, 2.75, 3.0, M['door_wood'])
+    D_.box(-w, -w + .14, -.03, .03, 1.05, 2.75, M['door_wood']); D_.box(-.14, 0, -.03, .03, 1.05, 2.75, M['door_wood'])
+    D_.quad([(-w + .14, 0, 1.05), (-.14, 0, 1.05), (-.14, 0, 2.75), (-w + .14, 0, 2.75)], M['clear'])
+    D_.box(-w + .08, -w + .11, -.08, .08, .95, 1.25, M['brass'])
+    door = D_.done(); door.location = (17.35, -.17, 0)
+    PORTAL['door'] = door
+
+def place_portal(p):
+    """The door opens as the owner comes down to it and shuts behind him."""
+    PORTAL['door'].rotation_euler.z = -1.4 * smooth(p, (.0125, .0155)) * (1 - smooth(p, (.0205, .024)))
+
+def bookcase(x, z):
+    """A bookcase against the back wall, books on four of its shelves and a plant on another."""
+    prop('wooden_bookshelf_worn', x, BACK - .32, z, rot=math.pi)
+    for k, h in enumerate((.11, .39, .96, 1.28)):
+        prop('decorative_book_set_01', x + .66 - .1 * (k % 2), BACK - .3, z + h, rot=math.pi, s=.54)
+    prop('planter_pot_clay', x + .3, BACK - .3, z + .67, s=1.1)
+
+def dress():
+    """What makes the rooms read as real ones: walls that end, skirting, pictures, shelves, a rug."""
+    B = Batch('dress', c='story')
+    for i in (1, 2):
+        z, zc = fl(i), ceil(i)
+        wall(B, 'y', BACK, .15, 0, W - .3, z, zc, [(13.4, 14.4, z, z + 2.15)], M['wall'])
+        B.box(13.42, 14.38, BACK + .05, BACK + .1, z, z + 2.13, M['door_wood'])
+        for (a, b) in ((13.3, 13.4), (14.4, 14.5)): B.box(a, b, BACK - .03, BACK, z, z + 2.25, M['skirting'])
+        B.box(13.3, 14.5, BACK - .03, BACK, z + 2.15, z + 2.25, M['skirting'])
+        B.box(13.55, 13.7, BACK - .06, BACK + .05, z + 1.02, z + 1.06, M['brass'])
+        for (a, b) in ((0, 13.3), (14.5, W - .3)): B.box(a, b, BACK - .02, BACK, z, z + .09, M['skirting'])
+        for x in (.005, W - .305):
+            plane(f'lining{i}{x}', [(x, 0, z), (x, BACK, z), (x, BACK, zc), (x, 0, zc)], M['wall'], c='story')
+        B.box(0, .02, .3, BACK, z, z + .09, M['skirting']); B.box(W - .32, W - .3, .3, BACK, z, z + .09, M['skirting'])
+    # Contabilidad, second floor: a bookcase and pictures on the back wall, a lounge chair by the window.
+    z = fl(2)
+    bookcase(5.4, z)
+    prop('hanging_picture_frame_01', 2.6, BACK - .005, z + 1.6)
+    prop('hanging_picture_frame_03', 16.0, BACK - .005, z + 1.55)
+    prop('wall_clock', 15.1, BACK - .005, z + 2.35)
+    prop('mid_century_lounge_chair', 1.5, 4.2, z, rot=math.pi * .8)
+    prop('planter_pot_clay', 7.6, BACK - .4, z, s=1.6)
+    gx, gy, _ = GPOS['finanzas']; prop('binder_notebook', gx + .3, gy - .7, z + .76, rot=.4)
+    # Atención, first floor: a low cabinet with a plant and pictures over it, a rug under the sofa.
+    z = fl(1)
+    bookcase(8.7, z)
+    prop('modern_wooden_cabinet', 11.4, BACK - .3, z, rot=math.pi)
+    prop('planter_pot_clay', 12.3, BACK - .3, z + .68, s=1.2)
+    prop('hanging_picture_frame_02', 11.4, BACK - .005, z + 2.15)
+    prop('hanging_picture_frame_03', 3.6, BACK - .005, z + 1.6)
+    prop('wall_clock', 15.6, BACK - .005, z + 2.3)
+    B.box(13.0, 16.6, 4.9, 7.9, z + .006, z + .018, M['rug'])
+    # The shop: two pendant lamps over Marketing's table, with their light.
+    gx, gy, _ = GPOS['redes']
+    for dx in (-.65, .65):
+        prop('hanging_industrial_lamp', gx + dx, gy - .95, GF - .01)
+        ld = bpy.data.lights.new(f'pendant{dx}', 'POINT'); ld.color = hexc('#ffd6a0'); ld.shadow_soft_size = .12
+        lo = bpy.data.objects.new(ld.name, ld); lo.location = (gx + dx, gy - .95, GF - 1.45)
+        coll('story').objects.link(lo); ZONE['redes']['lights'].append((ld, 40.))
+    prop('hanging_picture_frame_02', 9.0, D - .52, 2.4)
+    # The warehouse: fluorescent tubes on the ceiling, a second kind of shelving.
+    for y in (3.5, 7.5, 11.5):
+        prop('mounted_fluorescent_lights', 2.9, y, GF - .01)
+    prop('steel_frame_shelves_02', 5.4, 3.6, 0, rot=-math.pi / 2)
+    B.done()
+
 def furnish():
     # Second floor, Contabilidad: an oak desk by the window, files and a laptop; desks and cabinets behind.
     gx, gy, z = GPOS['finanzas']
@@ -447,8 +548,8 @@ def furnish():
     prop('potted_plant_04', gx - .85, gy - .7, z + .76, s=1.1)
     desk(6.6, 6.8, z, 2.0, .85); laptop(6.6, 6.75, z + .76, rot=0); prop('modern_arm_chair_01', 6.6, 7.6, z, rot=math.pi)
     desk(3.0, 2.0, z, 2.0, .85); laptop(3.0, 2.1, z + .76, rot=math.pi); prop('modern_arm_chair_01', 3.0, 2.9, z, rot=math.pi)
-    for k in range(4): prop('drawer_cabinet', 9.6 + k * 1.2, D - 1.0, z, rot=math.pi)
-    prop('decorative_book_set_01', 10.2, D - 1.0, z + 1.88, s=.9)
+    for k in range(4): prop('drawer_cabinet', 9.0 + k * 1.2, BACK - .3, z, rot=math.pi)
+    prop('decorative_book_set_01', 8.6, BACK - .3, z + 1.88, s=.9)
     prop('potted_plant_02', 16.6, 1.4, z, s=1.3)
     for px, py in ((6.6, 6.8), (3.0, 2.0)):
         prop('modern_ceiling_lamp_01', px, py, ceil(2) - .95)
@@ -485,7 +586,7 @@ def furnish():
                 prop(pid, 6.5 + rr.uniform(-.04, .04), sy - .36 + k * .36, lvl + .02, rot=math.pi / 2 + rr.uniform(-.15, .15), s=.68 if pid == 'cardboard_box_01' else .85)
     shelf_row(10.0, 8.0, 0); shelf_row(12.6, 8.0, 0)
     counter(15.0, 10.6, 0)
-    prop('potted_plant_02', W - 1.0, 1.0, 0, s=1.3)
+    prop('potted_plant_02', 14.9, 1.0, 0, s=1.3)
     for px in (8.0, 15.0): prop('modern_ceiling_lamp_01', px, 5.0, GF - .95)
     # The warehouse, Compras: steel shelving full of boxes, a hand truck and a delivery to check.
     gx, gy, z = GPOS['base']
@@ -554,32 +655,46 @@ def ghost_at(name, x, y, z):
 OWNER = {}
 def owner():
     root = bpy.data.objects.new('owner', None); coll('story').objects.link(root)
-    cloth, skin = mat('owner.coat', hexc('#1b1d24'), rough=.8), mat('owner.skin', hexc('#3a2e2a'), rough=.6)
+    coat, trousers = mat('owner.coat', hexc('#23252c'), rough=.85), mat('owner.trousers', hexc('#16171b'), rough=.7)
+    skin, hair = mat('owner.skin', hexc('#7a5a48'), rough=.55), mat('owner.hair', hexc('#1a1412'), rough=.7)
+    shoe, bag = mat('owner.shoe', hexc('#0e0d0c'), rough=.3), mat('owner.bag', hexc('#3a2618'), rough=.45)
     parts = []
-    def piece(kind, parent, loc, scale, m, rot=(0, 0, 0)):
-        if kind == 'cyl': bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=1, depth=1)
-        elif kind == 'ball': bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1)
-        else: bpy.ops.mesh.primitive_cube_add(size=1)
+    def piece(kind, parent, loc, m, r=(1, 1, 1), size=None, rot=(0, 0, 0)):
+        if kind == 'cone':
+            r1, r2, depth = size
+            bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r1, radius2=r2, depth=depth)
+        else:
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, radius=1)
         o = bpy.context.active_object
         for c in o.users_collection: c.objects.unlink(o)
         coll('story').objects.link(o)
-        o.parent = parent; o.location = loc; o.scale = scale; o.rotation_euler = rot
-        o.data.materials.append(m); bpy.ops.object.shade_smooth(); parts.append(o)
-        return o
+        o.parent = parent; o.location = loc; o.rotation_euler = rot
+        if kind != 'cone': o.scale = r
+        else: o.scale = (r[0], r[1], 1)
+        o.data.materials.append(m); bpy.ops.object.select_all(action='DESELECT')
+        for poly in o.data.polygons: poly.use_smooth = True
+        parts.append(o); return o
     def pivot(name, loc):
         e = bpy.data.objects.new(name, None); coll('story').objects.link(e); e.parent = root; e.location = loc; return e
-    legs = [pivot(f'owner.hip{s}', (s * .095, 0, .9)) for s in (-1, 1)]
+    # Legs from the hip: trousers narrowing to the ankle, and shoes.
+    legs = [pivot(f'owner.hip{s}', (s * .1, 0, .92)) for s in (-1, 1)]
     for L in legs:
-        piece('cyl', L, (0, 0, -.43), (.075, .075, .86), cloth)
-        piece('cube', L, (0, -.06, -.87), (.11, .27, .07), cloth)
-    piece('cyl', root, (0, 0, 1.12), (.2, .13, .78), cloth)          # the coat, to below the hips
-    piece('ball', root, (0, 0, 1.5), (.23, .14, .09), cloth)          # shoulders
-    piece('cyl', root, (0, 0, 1.58), (.05, .05, .12), skin)           # neck
-    piece('ball', root, (0, 0, 1.69), (.1, .11, .12), skin)           # head
-    arms = [pivot(f'owner.shoulder{s}', (s * .25, 0, 1.47)) for s in (-1, 1)]
+        piece('cone', L, (0, 0, -.44), trousers, size=(.055, .075, .88))
+        piece('ball', L, (0, -.05, -.88), shoe, r=(.055, .13, .045))
+    # A coat to the knee, wider at the hem, over the chest and shoulders.
+    piece('cone', root, (0, 0, 1.0), coat, r=(1, .62, 1), size=(.25, .2, .56))
+    piece('cone', root, (0, 0, 1.38), coat, r=(1, .6, 1), size=(.2, .22, .3))
+    piece('ball', root, (0, 0, 1.5), coat, r=(.235, .13, .07))
+    piece('cone', root, (0, 0, 1.58), skin, size=(.05, .045, .1))
+    piece('ball', root, (0, -.01, 1.7), skin, r=(.088, .1, .115))
+    piece('ball', root, (0, .015, 1.735), hair, r=(.093, .1, .095))
+    # Arms from the shoulder, with hands; the briefcase in the right one.
+    arms = [pivot(f'owner.shoulder{s}', (s * .225, 0, 1.47)) for s in (-1, 1)]
     for A in arms:
-        piece('cyl', A, (0, 0, -.31), (.055, .055, .62), cloth)
-    piece('cube', arms[1], (.03, 0, -.72), (.09, .4, .3), mat('owner.bag', hexc('#2a1d16'), rough=.5))
+        piece('cone', A, (0, 0, -.29), coat, size=(.045, .06, .58))
+        piece('ball', A, (0, 0, -.62), skin, r=(.04, .03, .06))
+    piece('ball', arms[1], (.04, 0, -.84), bag, r=(.045, .22, .15))
+    piece('cone', arms[1], (.04, 0, -.68), bag, size=(.012, .012, .06))
     OWNER.update(root=root, legs=legs, arms=arms, parts=parts)
 
 def owner_path(p):
@@ -589,7 +704,7 @@ def owner_path(p):
         t = smooth(p, (.003, .008))
         return Vector((15.4, .75 + 2.2 * t, z2)), math.pi * t, 2.2 * t
     if p < .015 or p > .049: return None
-    door, kerb, away = Vector((16.6, .4, 0)), Vector((16.4, -1.3, 0)), Vector((3.0, -1.3, 0))
+    door, kerb, away = Vector((16.65, 2.2, 0)), Vector((16.4, -1.3, 0)), Vector((3.0, -1.3, 0))
     a = smooth(p, (.015, .021))
     if p < .021: return door.lerp(kerb, a), 0., 1.7 * a
     b = min(1, (p - .021) / .028)
@@ -832,6 +947,17 @@ def vfov(lens):
 def dist_for(size, share, lens):
     return size / share / (2 * math.tan(vfov(lens) / 2))
 
+def aim(eye, target, size, share=.9):
+    """A view from eye at target, with the lens long enough that size metres fill share of the frame's height."""
+    d = eye - target; dist = d.length
+    el = math.asin(d.z / dist); az = math.atan2(d.x, -d.y)
+    lo, hi = 8., 400.
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if 2 * dist * math.tan(vfov(mid) / 2) > size / share: lo = mid
+        else: hi = mid
+    return dict(target=target, az=az, el=el, dist=dist, lens=lo, f=5.6, sx=.5, sy=.5)
+
 def keys():
     """Camera keyframes [p, view]: view = target, az, el (radians), dist, lens, f-stop, and where the target
     sits on the frame (sx, sy, 0..1 from the top left)."""
@@ -839,7 +965,16 @@ def keys():
     k = []
     # Hero: from the pavement across the street, looking up at the corner; the headline sits on the sky.
     hero = dict(target=Vector((W * .5, 0, 6.5)), el=-.29, dist=17.3, lens=16 if D_ else 17, f=16, sx=.5, sy=.66 if D_ else .7)
-    k.append((0, {**hero, 'az': .37}))
+    # The opening, from the same spot across the street with a long lens: close on the owner at the top
+    # floor's window, down to the shop's door as he comes out, then along with him while the lens widens
+    # to the whole building, where the agents are appearing.
+    eye = hero['target'] + Vector((math.sin(.37) * math.cos(-.29), -math.cos(.37) * math.cos(-.29), math.sin(-.29))) * 17.3
+    at = lambda p, dz=1.: owner_path(p)[0] + Vector((0, 0, dz))
+    k.append((0, aim(eye, at(0, 1.1), 4.2)))
+    k.append((.007, aim(eye, at(0, 1.0), 4.0)))
+    k.append((.016, aim(eye, Vector((16.6, .2, 1.6)), 4.6)))
+    k.append((.022, aim(eye, at(.022, 1.2), 5.0)))
+    k.append((.034, aim(eye, (at(.034, 1.) + Vector((W * .5, 0, 5.))) / 2, 11.)))
     k.append((HERO_END, {**hero, 'az': .33, 'dist': 16.5}))
     lens = 35 if D_ else 30
     for n, g in enumerate(STORY):
@@ -870,7 +1005,7 @@ def view_at(K, p):
     t = ease(min(1, max(0, (p - p0) / (p1 - p0)))) if p1 > p0 else 1
     mix = lambda x, y: x + (y - x) * t
     return dict(target=a['target'].lerp(b['target'], t), az=mix(a['az'], b['az']), el=mix(a['el'], b['el']),
-                dist=math.exp(mix(math.log(a['dist']), math.log(b['dist']))), lens=mix(a['lens'], b['lens']),
+                dist=math.exp(mix(math.log(a['dist']), math.log(b['dist']))), lens=math.exp(mix(math.log(a['lens']), math.log(b['lens']))) if p1 <= HERO_END else mix(a['lens'], b['lens']),
                 f=math.exp(mix(math.log(a['f']), math.log(b['f']))),
                 sx=mix(a['sx'], b['sx']), sy=mix(a['sy'], b['sy']))
 
@@ -922,7 +1057,7 @@ def apply(p):
         r = GH[name]; r['z0'] = r.get('z0', r.location.z)
         r.location.z = r['z0'] + math.sin(p * 60 + n * 1.7) * .035 - .3 * (1 - smooth(p, appear(n)))
         r.rotation_euler.z = math.sin(p * 37 + n) * .06 + TURN[name]
-    place_owner(p)
+    place_owner(p); place_portal(p)
     bpy.context.view_layer.update()
 
 TURN = {'base': .25, 'redes': .2, 'secretaria': .18, 'finanzas': .22}
@@ -938,7 +1073,7 @@ def spots_now():
 # ---------------------------------------------------------------- build and render
 sc = reset()
 materials()
-building(); furnish(); owner()
+building(); furnish(); dress(); owner()
 street(); neighbours(); world(); compositor(); camera()
 for name in STORY: GH[name].rotation_euler.z = TURN[name]
 bpy.context.view_layer.update()

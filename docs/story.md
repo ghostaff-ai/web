@@ -2,12 +2,15 @@
 
 The home page opens on a small company's building on a neighbourhood corner at dusk, rendered in
 Blender: a shop and its warehouse on the ground floor, two office floors above, the street and the
-neighbourhood around it. The first scroll is the end of the working day: the owner, a dark figure in
-a coat with a briefcase, stands at the top floor's window and goes; the rooms' lights go off, top floor
-first; he comes out of the shop's door and walks off along the pavement while the agents appear in the
-dark rooms behind him, each with a violet flash that leaves its room dimly lit (`owner_path`,
-`lights_off` and `appear` in `render/scene.py`, inside the hero). He is built from simple shapes on
-purpose: from the street he reads as a silhouette, never as a particular person.
+neighbourhood around it. The first scroll is the end of the working day, seen from across the street
+with a long lens that widens as it goes: close on the owner, a figure in a coat with a briefcase, at the
+top floor's window; the rooms' lights go off, top floor first; he comes down to the building's street
+door (the portal on the right, with its hall and stairs; the shop has its own glass door on the left of
+its window), out onto the pavement and off along it, while the lens opens onto the whole building and
+the agents appear in the dark rooms behind him, each with a violet flash that leaves its room dimly lit
+(`owner_path`, `portal`, `lights_off` and `appear` in `render/scene.py`, inside the hero). He is built
+from simple shapes on purpose: he reads as a silhouette, never as a particular person. The office floors
+end at a back wall with a door, bookcases, pictures and a clock (`dress`), so they read as real rooms.
 Then scrolling takes the camera down its front. In each room a ghost from the app
 is at work and its screen shows the work beside it: Contabilidad files an invoice (second floor),
 Atención answers a customer (first floor), Marketing prepares an offer (the shop), Compras asks for a
