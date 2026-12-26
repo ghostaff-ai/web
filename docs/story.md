@@ -2,7 +2,11 @@
 
 The home page opens on a small company's building on a neighbourhood corner at dusk, rendered in
 Blender: a shop and its warehouse on the ground floor, two office floors above, the street and the
-neighbourhood around it. Scrolling takes the camera down its front. In each room a ghost from the app
+neighbourhood around it. The first scroll is the end of the working day: the rooms' lights go off,
+top floor first, and the agents appear in the dark rooms one after another, each with a violet flash
+that leaves its room dimly lit (`lights_off` and `appear` in `render/scene.py`, inside the hero). The
+owner leaving the building is still to come, as an AI-made shot (app repo, `docs/plans/ideas/web.md`).
+Then scrolling takes the camera down its front. In each room a ghost from the app
 is at work and its screen shows the work beside it: Contabilidad files an invoice (second floor),
 Atención answers a customer (first floor), Marketing prepares an offer (the shop), Compras asks for a
 delivery note (the warehouse). A room's lights come on when its agent is done. Then the camera pulls
@@ -23,7 +27,7 @@ company name.
 
 ## The frames
 
-`public/story/<cut>/`: `f000.webp` to `f154.webp` and `frames.json`, which gives each frame's scroll
+`public/story/<cut>/`: `f000.webp` to `f166.webp` and `frames.json`, which gives each frame's scroll
 position (`p`) and where each agent's spot is on it, so the line to its screen starts from what the
 agent holds. Two cuts: `desktop`, 1920×1080, for the side layout (at least 980 px wide and wider than
 6:5), and `mobile`, 900×1600, for the rest. `public/story/photo.webp` is the photo in Marketing's
@@ -39,7 +43,7 @@ agents' order (`floors` in `Story.astro`, `STORY` in `render/scene.py`). Change 
 render again.
 
 ```sh
-brew install --cask blender            # Blender 5.x
+brew install --cask blender            # Blender 5.x (on Linux, any 5.x; it renders on an NVIDIA card with OptiX)
 render/fetch.sh                         # models and textures from Poly Haven (CC0) into render/assets
 # the ghosts are the app's 3D models: its checkout beside this one, or APP_DIR=/path/to/app
 blender -b --factory-startup --python render/scene.py -- desktop --still .2 --scale .4 --samples 12   # a preview
@@ -52,6 +56,7 @@ python3 render/export.py desktop && python3 render/export.py mobile # WebP into 
 Frames already rendered are skipped (`--force` renders them again). `render/assets` and `render/out`
 are not committed; `render/assets` may be a link to a folder kept elsewhere.
 
-The signs use DIN Condensed from macOS; on another system Blender's own font stands in.
+The signs use DIN Condensed from macOS; on Linux, Open Sans Condensed Bold. Render a whole cut on one
+system, so the sign doesn't change font from one frame to the next.
 
 Models and textures are CC0 from [Poly Haven](https://polyhaven.com); the list is in `render/fetch.sh`.

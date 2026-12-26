@@ -32,7 +32,9 @@ ROOT = os.path.dirname(HERE)
 ASSETS = f'{HERE}/assets'
 APP_DIR = os.environ.get('APP_DIR', os.path.join(ROOT, '..', 'app'))
 GHOSTS = os.path.realpath(os.path.join(APP_DIR, 'apps', 'mobile', 'assets', 'ghosts'))
-FONT = '/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf'
+# The first of these that exists: DIN Condensed on macOS, Open Sans Condensed on Linux.
+FONT = next((f for f in ('/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf',
+                         '/usr/share/fonts/TTF/OpenSans-CondensedBold.ttf') if os.path.exists(f)), '')
 OUT = f'{HERE}/out/{VARIANT}'
 random.seed(7)
 
@@ -59,6 +61,10 @@ for i in range(4):
     s = HERO_END + i * (TRAVEL + HOLD)
     BEATS.append({'s': s, 'a': s + TRAVEL, 'e': s + TRAVEL + HOLD})
 DONE_AT = [.6, .6, .55, .6]  # share of each hold when its agent is done (page order)
+# The opening, inside the hero: the working day ends and each room's light goes off, top floor first;
+# then the agents appear in the dark rooms, one after another, with a glow that leaves the room dimly lit.
+def lights_off(n): return (.006 + .003 * n, .016 + .003 * n)
+def appear(n): return (.024 + .004 * n, .036 + .004 * n)
 
 def samples():
     """The scroll positions rendered: denser while the camera travels, sparser while it holds."""
@@ -66,7 +72,7 @@ def samples():
     def span(a, b, n, end=False):
         for k in range(n + (1 if end else 0)):
             ps.append(a + (b - a) * k / n)
-    span(0, HERO_END, 6)
+    span(0, HERO_END, 18)   # dense: the lights go off and the agents appear here
     for i, b in enumerate(BEATS):
         span(b['s'] if i else HERO_END, b['a'], 14)
         span(b['a'], b['e'], 16)
@@ -80,8 +86,13 @@ def reset():
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     prefs = bpy.context.preferences.addons['cycles'].preferences
-    prefs.compute_device_type = 'METAL'
-    for d in prefs.get_devices_for_type('METAL'): d.use = True
+    # The GPU: Metal on a Mac, OptiX or CUDA on an NVIDIA card elsewhere.
+    for kind in (('METAL',) if sys.platform == 'darwin' else ('OPTIX', 'CUDA')):
+        devs = prefs.get_devices_for_type(kind)
+        if any(d.type == kind for d in devs):
+            prefs.compute_device_type = kind
+            for d in devs: d.use = d.type == kind
+            break
     sc.cycles.device = 'GPU'
     sc.cycles.samples = int(opt('--samples', 48))
     sc.cycles.use_adaptive_sampling = True
@@ -489,6 +500,8 @@ def furnish():
 # ---------------------------------------------------------------- the agents
 GH = {}       # ghost roots, by name
 SPOT = {}     # each ghost's spot (where its line starts), in its own space
+GMAT = {}     # each ghost's materials, to fade it in
+GLOW = {}     # each ghost's appearing flash
 
 def ghost_at(name, x, y, z):
     before = set(bpy.data.objects)
@@ -505,15 +518,27 @@ def ghost_at(name, x, y, z):
                 m = s.material
                 if not m or not m.node_tree: continue
                 b = m.node_tree.nodes.get('Principled BSDF')
-                if not b: continue
+                if not b or 'appear' in m.node_tree.nodes: continue
                 # The brand's ghosts glow a little, like in the app.
                 src = b.inputs['Base Color'].links[0].from_socket if b.inputs['Base Color'].links else None
                 if src: m.node_tree.links.new(src, b.inputs['Emission Color'])
                 b.inputs['Emission Strength'].default_value = .18
                 b.inputs['Coat Weight'].default_value = .35
                 b.inputs['Coat Roughness'].default_value = .15
+                # Fades in when it appears: a mix with a transparent shader, 0 hidden, 1 there.
+                N, L = m.node_tree.nodes, m.node_tree.links
+                out = next(n for n in N if n.type == 'OUTPUT_MATERIAL')
+                mix = N.new('ShaderNodeMixShader'); mix.name = 'appear'
+                L.new(N.new('ShaderNodeBsdfTransparent').outputs[0], mix.inputs[1])
+                L.new(b.outputs[0], mix.inputs[2]); L.new(mix.outputs[0], out.inputs['Surface'])
+                GMAT.setdefault(name, []).append(m)
     root.location = (x, y, z); root.scale = (GHOST_H,) * 3
     GH[name] = root
+    # The flash it brings when it appears: a violet light at its chest, out the rest of the story.
+    gd = bpy.data.lights.new(f'glow.{name}', 'POINT'); gd.color = hexc('#7a5cff'); gd.shadow_soft_size = .4
+    go = bpy.data.objects.new(gd.name, gd); go.location = (x, y - .2, z + GHOST_H * .5)
+    go.visible_camera = go.visible_glossy = False
+    coll('story').objects.link(go); GLOW[name] = gd
     # Where its line starts: in front of its chest (finanzas: its clipboard).
     SPOT[name] = Vector((.0, -.32, .5))
     clip = [o for o in new if o.name.startswith('clipboard')]
@@ -814,16 +839,25 @@ def lit_at(p):
         out.append(min(1, max(0, (p - (d - .01)) / .014)))
     return out
 
+def smooth(p, ab):
+    t = min(1, max(0, (p - ab[0]) / (ab[1] - ab[0]))); return t * t * (3 - 2 * t)
+
 def apply(p):
     set_camera(view_at(KEYS, p))
-    for g, on in zip(STORY, lit_at(p)):
-        k = .22 + .78 * on
+    for n, (g, on) in enumerate(zip(STORY, lit_at(p))):
+        off, here = smooth(p, lights_off(n)), smooth(p, appear(n))
+        # The day's full light, then dark, then the agent's dim light, then full again once it is done.
+        k = max(1 - .94 * off, .06 + .16 * here) + .78 * on
+        for m in GMAT[g]: m.node_tree.nodes['appear'].inputs['Fac'].default_value = here
+        for m in GMAT[g]:
+            b = m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Strength'].default_value = .18 + 3.0 * math.sin(math.pi * here)
+        GLOW[g].energy = 220 * math.sin(math.pi * here)
         for ld, base in ZONE[g]['lights']: ld.energy = base * k
         for em, base in ZONE[g]['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = base * k
     # The ghosts float, a slow bob that follows the scroll.
     for n, name in enumerate(STORY):
         r = GH[name]; r['z0'] = r.get('z0', r.location.z)
-        r.location.z = r['z0'] + math.sin(p * 60 + n * 1.7) * .035
+        r.location.z = r['z0'] + math.sin(p * 60 + n * 1.7) * .035 - .3 * (1 - smooth(p, appear(n)))
         r.rotation_euler.z = math.sin(p * 37 + n) * .06 + TURN[name]
     bpy.context.view_layer.update()
 
