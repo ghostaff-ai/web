@@ -2,10 +2,12 @@
 
 The home page opens on a small company's building on a neighbourhood corner at dusk, rendered in
 Blender: a shop and its warehouse on the ground floor, two office floors above, the street and the
-neighbourhood around it. The first scroll is the end of the working day: the rooms' lights go off,
-top floor first, and the agents appear in the dark rooms one after another, each with a violet flash
-that leaves its room dimly lit (`lights_off` and `appear` in `render/scene.py`, inside the hero). The
-owner leaving the building is still to come, as an AI-made shot (app repo, `docs/plans/ideas/web.md`).
+neighbourhood around it. The first scroll is the end of the working day: the owner, a dark figure in
+a coat with a briefcase, stands at the top floor's window and goes; the rooms' lights go off, top floor
+first; he comes out of the shop's door and walks off along the pavement while the agents appear in the
+dark rooms behind him, each with a violet flash that leaves its room dimly lit (`owner_path`,
+`lights_off` and `appear` in `render/scene.py`, inside the hero). He is built from simple shapes on
+purpose: from the street he reads as a silhouette, never as a particular person.
 Then scrolling takes the camera down its front. In each room a ghost from the app
 is at work and its screen shows the work beside it: Contabilidad files an invoice (second floor),
 Atención answers a customer (first floor), Marketing prepares an offer (the shop), Compras asks for a
@@ -27,7 +29,7 @@ company name.
 
 ## The frames
 
-`public/story/<cut>/`: `f000.webp` to `f166.webp` and `frames.json`, which gives each frame's scroll
+`public/story/<cut>/`: `f000.webp` to `f178.webp` and `frames.json`, which gives each frame's scroll
 position (`p`) and where each agent's spot is on it, so the line to its screen starts from what the
 agent holds. Two cuts: `desktop`, 1920×1080, for the side layout (at least 980 px wide and wider than
 6:5), and `mobile`, 900×1600, for the rest. `public/story/photo.webp` is the photo in Marketing's

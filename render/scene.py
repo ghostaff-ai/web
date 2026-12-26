@@ -72,7 +72,7 @@ def samples():
     def span(a, b, n, end=False):
         for k in range(n + (1 if end else 0)):
             ps.append(a + (b - a) * k / n)
-    span(0, HERO_END, 18)   # dense: the lights go off and the agents appear here
+    span(0, HERO_END, 30)   # dense: the owner leaves, the lights go off and the agents appear
     for i, b in enumerate(BEATS):
         span(b['s'] if i else HERO_END, b['a'], 14)
         span(b['a'], b['e'], 16)
@@ -548,6 +548,64 @@ def ghost_at(name, x, y, z):
         c = sum(ws, Vector()) / 8
         SPOT[name] = root.matrix_world.inverted() @ c
 
+# ---------------------------------------------------------------- the owner, leaving at closing time
+# A dark figure in a coat with a briefcase: first at the top floor's window, then out of the shop's door
+# and off along the pavement while the agents appear behind. Seen from the street, a silhouette.
+OWNER = {}
+def owner():
+    root = bpy.data.objects.new('owner', None); coll('story').objects.link(root)
+    cloth, skin = mat('owner.coat', hexc('#1b1d24'), rough=.8), mat('owner.skin', hexc('#3a2e2a'), rough=.6)
+    parts = []
+    def piece(kind, parent, loc, scale, m, rot=(0, 0, 0)):
+        if kind == 'cyl': bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=1, depth=1)
+        elif kind == 'ball': bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1)
+        else: bpy.ops.mesh.primitive_cube_add(size=1)
+        o = bpy.context.active_object
+        for c in o.users_collection: c.objects.unlink(o)
+        coll('story').objects.link(o)
+        o.parent = parent; o.location = loc; o.scale = scale; o.rotation_euler = rot
+        o.data.materials.append(m); bpy.ops.object.shade_smooth(); parts.append(o)
+        return o
+    def pivot(name, loc):
+        e = bpy.data.objects.new(name, None); coll('story').objects.link(e); e.parent = root; e.location = loc; return e
+    legs = [pivot(f'owner.hip{s}', (s * .095, 0, .9)) for s in (-1, 1)]
+    for L in legs:
+        piece('cyl', L, (0, 0, -.43), (.075, .075, .86), cloth)
+        piece('cube', L, (0, -.06, -.87), (.11, .27, .07), cloth)
+    piece('cyl', root, (0, 0, 1.12), (.2, .13, .78), cloth)          # the coat, to below the hips
+    piece('ball', root, (0, 0, 1.5), (.23, .14, .09), cloth)          # shoulders
+    piece('cyl', root, (0, 0, 1.58), (.05, .05, .12), skin)           # neck
+    piece('ball', root, (0, 0, 1.69), (.1, .11, .12), skin)           # head
+    arms = [pivot(f'owner.shoulder{s}', (s * .25, 0, 1.47)) for s in (-1, 1)]
+    for A in arms:
+        piece('cyl', A, (0, 0, -.31), (.055, .055, .62), cloth)
+    piece('cube', arms[1], (.03, 0, -.72), (.09, .4, .3), mat('owner.bag', hexc('#2a1d16'), rough=.5))
+    OWNER.update(root=root, legs=legs, arms=arms, parts=parts)
+
+def owner_path(p):
+    """Where the owner is at p, which way he faces, and how far into his walk (None: not in the scene)."""
+    z2 = fl(2)
+    if p < .008:   # at the top floor's window, then back into the room as the light goes off
+        t = smooth(p, (.003, .008))
+        return Vector((15.4, .75 + 2.2 * t, z2)), math.pi * t, 2.2 * t
+    if p < .015 or p > .049: return None
+    door, kerb, away = Vector((16.6, .4, 0)), Vector((16.4, -1.3, 0)), Vector((3.0, -1.3, 0))
+    a = smooth(p, (.015, .021))
+    if p < .021: return door.lerp(kerb, a), 0., 1.7 * a
+    b = min(1, (p - .021) / .028)
+    return kerb.lerp(away, b), -math.pi / 2, 1.7 + 13.4 * b
+
+def place_owner(p):
+    at = owner_path(p)
+    for o in OWNER['parts']: o.hide_render = at is None
+    if at is None: return
+    loc, face, walked = at
+    phase = walked / 1.4 * 2 * math.pi
+    r = OWNER['root']; r.location = loc + Vector((0, 0, abs(math.sin(phase)) * .03)); r.rotation_euler.z = face
+    swing = .42 * math.sin(phase) * min(1, walked * 2)
+    for s, L in zip((1, -1), OWNER['legs']): L.rotation_euler.x = s * swing
+    for s, A in zip((-1, 1), OWNER['arms']): A.rotation_euler.x = s * swing * .7
+
 # ---------------------------------------------------------------- furniture
 def desk(x, y, z, w, d, top=None):
     top = top or M['oak']
@@ -859,6 +917,7 @@ def apply(p):
         r = GH[name]; r['z0'] = r.get('z0', r.location.z)
         r.location.z = r['z0'] + math.sin(p * 60 + n * 1.7) * .035 - .3 * (1 - smooth(p, appear(n)))
         r.rotation_euler.z = math.sin(p * 37 + n) * .06 + TURN[name]
+    place_owner(p)
     bpy.context.view_layer.update()
 
 TURN = {'base': .25, 'redes': .2, 'secretaria': .18, 'finanzas': .22}
@@ -874,7 +933,7 @@ def spots_now():
 # ---------------------------------------------------------------- build and render
 sc = reset()
 materials()
-building(); furnish()
+building(); furnish(); owner()
 street(); neighbours(); world(); compositor(); camera()
 for name in STORY: GH[name].rotation_euler.z = TURN[name]
 bpy.context.view_layer.update()
