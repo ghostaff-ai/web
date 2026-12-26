@@ -876,7 +876,12 @@ def view_at(K, p):
 
 def set_camera(v):
     t, az, el, d = v['target'], v['az'], v['el'], v['dist']
-    pos = t + Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * d
+    look = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+    # Low over the street, the camera never backs into the buildings across it (their front is at y -17):
+    # it comes closer along the same line instead. Without this the shop-to-warehouse travel renders black.
+    pos = t + look * d
+    if pos.z < 10 and pos.y < -15.5:
+        d = (-15.5 - t.y) / look.y; pos = t + look * d
     CAM.location = pos
     CAM.rotation_euler = (t - pos).to_track_quat('-Z', 'Y').to_euler()
     cd = CAM.data; cd.lens = v['lens']
