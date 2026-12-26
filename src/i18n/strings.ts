@@ -15,7 +15,7 @@ const es = {
     secondary: 'Ver cómo trabajamos',
   },
   // The story under the hero, played by the scroll down a small company's building rendered in
-  // Blender (docs/story.md): a Monday morning, one agent per room, each with its screen.
+  // Blender (docs/story.md): a Monday evening, after closing, one agent per room, each with its screen.
   story: {
     label: 'Un lunes en una tienda con Ghostaff',
     hint: 'Baja: un lunes con Ghostaff.',
@@ -24,28 +24,28 @@ const es = {
     working: 'Trabajando',
     // One per floor, top to bottom. title: the line beside the screen; did: what the phone lists.
     books: {
-      name: 'Contabilidad', time: '08:03', state: 'Hecho', title: 'Factura archivada.',
+      name: 'Contabilidad', time: '19:05', state: 'Hecho', title: 'Factura archivada.',
       did: 'Factura de la luz archivada y cuadrada', mail: 'Factura de la luz', amount: '214,30 €', bank: 'Cuadra con el banco',
     },
     desk: {
-      name: 'Atención', time: '09:40', state: 'Hecho', title: 'Cliente atendido.',
+      name: 'Atención', time: '19:40', state: 'Hecho', title: 'Cliente atendido.',
       did: 'Reparto apuntado: jueves, 10:00', ask: '¿Me lo traéis esta semana?', answer: 'Sí, el jueves a las 10:00.',
     },
     social: {
-      name: 'Marketing', time: '10:05', state: 'Espera tu sí', title: 'Oferta lista.',
+      name: 'Marketing', time: '20:15', state: 'Espera tu sí', title: 'Oferta lista.',
       did: 'Oferta de enero lista: espera tu sí', caption: '−20 % en conservas esta semana.', ask: '¿Publicamos?', yes: 'Sí',
       photo: 'Latas de conserva sobre una mesa de la tienda, con un fantasma de Ghostaff detrás.',
     },
     stock: {
-      name: 'Compras', time: '10:20', state: 'Hecho', title: 'Albarán guardado.',
+      name: 'Compras', time: '20:50', state: 'Hecho', title: 'Albarán guardado.',
       did: 'Albarán de diciembre pedido y guardado', ask: '¿Nos mandas el albarán?', file: 'albaran-diciembre.pdf',
     },
     end: 'Y tú lo ves todo en el móvil.',
     phone: {
       label: 'Resumen de Dirección en el móvil',
       from: 'Dirección',
-      time: '10:30',
-      body: 'Buenos días. Esta mañana tus agentes llevan 23 tareas hechas. Una necesita tu sí: la oferta de enero.',
+      time: '21:00',
+      body: 'Buenas noches. Desde que cerraste, tus agentes llevan 23 tareas hechas. Una necesita tu sí: la oferta de enero.',
       look: 'Ver',
       yes: 'Sí, publicar',
     },
@@ -246,28 +246,28 @@ const en: Strings = {
       'A three-storey building on a neighbourhood corner at dusk: a shop and its warehouse downstairs, two office floors above. In each one a Ghostaff ghost is at work: filing an invoice, answering a customer, preparing an offer and asking for a delivery note.',
     working: 'Working',
     books: {
-      name: 'Accounts', time: '08:03', state: 'Done', title: 'Invoice filed.',
+      name: 'Accounts', time: '19:05', state: 'Done', title: 'Invoice filed.',
       did: 'Electricity bill filed and matched', mail: 'Electricity bill', amount: '€214.30', bank: 'Matches the bank',
     },
     desk: {
-      name: 'Customer service', time: '09:40', state: 'Done', title: 'Customer answered.',
+      name: 'Customer service', time: '19:40', state: 'Done', title: 'Customer answered.',
       did: 'Delivery booked: Thursday, 10:00', ask: 'Can you bring it this week?', answer: 'Yes, on Thursday at 10:00.',
     },
     social: {
-      name: 'Marketing', time: '10:05', state: 'Waiting for your yes', title: 'Offer ready.',
+      name: 'Marketing', time: '20:15', state: 'Waiting for your yes', title: 'Offer ready.',
       did: 'January offer ready: waiting for your yes', caption: '20% off tinned food this week.', ask: 'Shall we post it?', yes: 'Yes',
       photo: 'Tins of food on a table in the shop, with a Ghostaff ghost behind them.',
     },
     stock: {
-      name: 'Purchasing', time: '10:20', state: 'Done', title: 'Delivery note saved.',
+      name: 'Purchasing', time: '20:50', state: 'Done', title: 'Delivery note saved.',
       did: 'December delivery note requested and saved', ask: 'Could you send us the delivery note?', file: 'delivery-note-december.pdf',
     },
     end: 'And you see it all on your phone.',
     phone: {
       label: 'Management’s summary on the phone',
       from: 'Management',
-      time: '10:30',
-      body: 'Good morning. Your agents have done 23 tasks this morning. One needs your yes: the January offer.',
+      time: '21:00',
+      body: 'Good evening. Since you closed, your agents have done 23 tasks. One needs your yes: the January offer.',
       look: 'View',
       yes: 'Yes, post it',
     },
