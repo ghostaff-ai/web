@@ -67,8 +67,14 @@ GPOS = {'finanzas': (11.3, 2.6, fl(2)), 'secretaria': (11.3, 2.6, fl(1)), 'redes
 
 # Each room's look (render/scene.py --look books=a,...): a, b or c; without it, the picked ones.
 LOOK = dict(kv.split('=') for kv in (opt('--look') or '').split(',') if kv)
-PICKED = {'books': 'c', 'admin': 'a', 'shop': 'a', 'stock': 'b'}   # Álvaro's picks, 2026-12-27
+# Álvaro's picks (2026-12-27): Contabilidad with the modern furniture inside the green study's walls,
+# Administración modern with its board on the left wall, the brick shop, the clean hall.
+PICKED = {'books': 'b', 'admin': 'b', 'shop': 'a', 'stock': 'b'}
+PICKED_WALLS = {'books': 'c', 'admin': 'b'}
 def look(room): return LOOK.get(room, PICKED[room])
+def walls(room):
+    """An office's walls, floor and light: books_walls=… in --look, else the room's own look when it is given."""
+    return LOOK.get(f'{room}_walls') or LOOK.get(room) or PICKED_WALLS[room]
 
 # ---------------------------------------------------------------- scroll beats, as in src/scripts/story.ts
 HERO_END, TRAVEL, HOLD, FINAL = .05, .065, .125, (.82, .92)
@@ -714,6 +720,7 @@ def admin(B, lk):
         prop('sofa_02', 12.6, BACK - .55, z, rot=math.pi)
         prop('modern_coffee_table_02', 12.6, 3.75, z, s=.6)
         prop('office_notepads', 12.5, 3.75, z + .23, rot=.4, s=.45)
+        cork_board(0, z + 1.25, 7, left=(ROOM[0] + .06, 3.0))
         box('call.screen', 10.45, 11.75, BACK - .1, BACK - .05, z + 1.2, z + 1.94, M['black'], c='story', bevel=.01)
         box('call.face', 10.49, 11.71, BACK - .105, BACK - .1, z + 1.24, z + 1.9, M['ui_dim'], c='story')
         prop('potted_plant_01', 13.05, .9, z, s=1.3)
@@ -765,31 +772,105 @@ def shop(B, lk):
             heap(f, fx, .97, .6, k, .19, .14)
         for px in (8.0, 13.6): prop('modern_ceiling_lamp_01', px, 4.5, GF - 1.17)
         return
-    # The wooden shelves along the back, full of tins; wine on the top.
-    for sx in (6.75, 7.85, 8.95, 10.05, 11.15, 12.85, 13.95, 15.0):
-        wooden_shelf(sx, SHOP_BACK - .2, math.pi)
-    for k, (fx, f) in enumerate(fruit):
-        if lk == 'a':   # plastic crates on wooden stands
-            box(f'stand{k}', fx - .27, fx + .27, .75, 1.2, 0, .45, M['oak'], c='story')
-            prop('plastic_crate_02', fx, .97, .45)
-            heap(f, fx, .97, .6, k, .19, .14)
-        else:           # baskets on old wooden crates
+    if lk == 'a':
+        grocer()
+    else:
+        for sx in (6.75, 7.85, 8.95, 10.05, 11.15, 12.85, 13.95, 15.0):
+            wooden_shelf(sx, SHOP_BACK - .2, math.pi)
+        for k, (fx, f) in enumerate(fruit):   # baskets on old wooden crates
             prop('wooden_crate_02', fx, .97, 0, rot=math.pi / 2, s=.9)
             prop('wooden_crate_02', fx, .97, .4, rot=math.pi / 2 + .05, s=.9)
             heap(f, fx, .97, .8, k, .17, .3)
-    if lk == 'b':
         for sy in (1.9, 3.0, 4.1, 5.2): wooden_shelf(x0 + .2, sy, -math.pi / 2)
         for dx in (-.7, .7):
             prop('hanging_industrial_lamp', 13.6 + dx, 5.5, GF - .01)
-    else:
-        for sy in (3.4, 4.5):   # a gondola of tins in the middle
-            shelf_row(7.6, sy, 0)
-    prop('hanging_picture_frame_02', 9.0, SHOP_BACK - .02, 2.6)
+    prop('hanging_picture_frame_02', 7.9 if lk == 'a' else 9.0, SHOP_BACK - .02, 2.5)
     for dx in (-.65, .65):
         prop('hanging_industrial_lamp', gx + dx, gy - .95, GF - .01)
         ld = bpy.data.lights.new(f'pendant{dx}', 'POINT'); ld.color = hexc('#ffd6a0'); ld.shadow_soft_size = .12
         lo = bpy.data.objects.new(ld.name, ld); lo.location = (gx + dx, gy - .95, GF - 1.45)
         coll('story').objects.link(lo); ZONE['redes']['lights'].append((ld, 40.))
+
+# What goes on a shelf: model, its width along the shelf at scale 1, its scale range.
+PANTRY = [('russian_food_cans_01', .14, (1.1, 1.4)), ('long_life_food', .53, (.7, .85)), ('jug_01', .27, (.7, .9)),
+          ('metal_jug', .2, (.6, .8)), ('CheeseBox_01', .24, (.9, 1.1)), ('wicker_basket_01', .38, (.7, .8))]
+STORES = [('cardboard_box_01', .38, (.55, .8)), ('cardboard_box_01', .38, (.55, .8)), ('plastic_crate_03', .48, (.8, .95)),
+          ('plastic_crate_01', .3, (.9, 1.1)), ('industrial_pastic_container', .46, (.8, .9)), ('multi_cleaner_5_litre', .21, (1, 1)),
+          ('metal_toolbox', .4, (.9, 1)), ('medical_box', .52, (.8, .9)), ('plastic_jerrycan', .26, (1, 1.1))]
+
+def fill(x, y, rot, levels, width, seed, goods, empty=.2):
+    """Fills a shelf's levels left to right with goods picked at random: their own sizes, a little turned,
+    some gaps, some stacked, never two levels alike."""
+    rng = random.Random(seed)
+    c, s = math.cos(rot), math.sin(rot)
+    for lv in levels:
+        u = -width / 2 + rng.uniform(0, .08)
+        while u < width / 2:
+            if rng.random() < empty:
+                u += rng.uniform(.1, .3); continue
+            pid, w, (s0, s1) = rng.choice(goods)
+            sc = rng.uniform(s0, s1); w *= sc
+            if u + w > width / 2: break
+            cu = u + w / 2 + rng.uniform(-.02, .02)
+            o = prop(pid, x + cu * c, y + cu * s + rng.uniform(-.03, .03), lv, rot=rot + rng.uniform(-.25, .25), s=sc)
+            if pid == 'wicker_basket_01':
+                for k in range(5): prop(rng.choice(['lemon', 'food_lime_01']), x + (cu + rng.uniform(-.08, .08)) * c, y + cu * s + rng.uniform(-.05, .05), lv + .07)
+            if pid == 'russian_food_cans_01' and rng.random() < .5:
+                prop(pid, x + cu * c, y + cu * s, lv + .08 * sc, rot=rot + rng.uniform(-.4, .4), s=sc)
+            if pid == 'cardboard_box_01' and sc < .62 and rng.random() < .5:
+                prop(pid, x + cu * c, y + cu * s, lv + .34 * sc, rot=rot + rng.uniform(-.2, .2), s=sc * rng.uniform(.8, 1))
+            u += w + rng.uniform(.01, .06)
+
+def grocer():
+    """The brick-walled grocer, not tidy: shelves of different kinds and heights along the back, each filled
+    at random; a glass cabinet, a barrel of limes; by the window a fruit stand of mixed crates and baskets at
+    different heights; bread and cheese on a table in the middle."""
+    yb = SHOP_BACK
+    prop('painted_wooden_shelves', 6.45, yb - .38, 0, rot=math.pi)
+    for (px, pid) in ((6.35, 'jug_01'), (6.55, 'metal_jug')): prop(pid, px, yb - .2, 1.12, rot=rng_r(px))
+    for k, sx in enumerate((7.25, 8.4)):
+        prop('wooden_display_shelves_01', sx, yb - .2, 0, rot=math.pi)
+        fill(sx, yb - .2, math.pi, (.02, .42, .82, 1.22), 1.0, 20 + k, PANTRY, empty=.06)
+        if k == 0: prop('wine_bottles_01', sx + .3, yb - .2, 1.56, rot=math.pi, s=.8)
+        else: prop('wicker_basket_02', sx, yb - .2, 1.56, rot=.4)
+    prop('vintage_cabinet_01', 10.0, yb - .4, 0, rot=math.pi)
+    prop('Barrel_01', 11.5, yb - .45, 0, rot=.3)
+    prop('wicker_basket_01', 11.5, yb - .45, .87, rot=.2)
+    for k in range(7): prop('food_lime_01', 11.44 + (k % 4) * .05, yb - .5 + (k // 4) * .06, .93)
+    for k, sx in enumerate((12.9, 14.05)):   # behind the counter: wine and tins
+        prop('wooden_display_shelves_01', sx, yb - .2, 0, rot=math.pi)
+        fill(sx, yb - .2, math.pi, (.42, .82, 1.22), 1.0, 30 + k, PANTRY, empty=.1)
+        prop('wine_bottles_01', sx - .35, yb - .2, .02, rot=math.pi, s=.85)
+        prop('wine_bottles_01', sx + (.3 if k else -.35), yb - .2, 1.56, rot=math.pi, s=.8)
+    prop('painted_wooden_shelves', 15.15, yb - .38, 0, rot=math.pi)
+    # The fruit stand by the window: crates and baskets on stands of different heights, two rows.
+    stand = [(6.75, .85, .3, 'wooden_crate_01', 'food_apple_01'), (7.35, .82, .4, 'plastic_crate_02', 'lemon'),
+             (7.95, .88, .25, 'wooden_crate_01', 'yellow_onion'), (8.55, .84, .36, 'plastic_crate_02', 'food_pomegranate_01'),
+             (7.0, 1.38, .62, 'wicker_basket_02', 'food_avocado_01'), (7.65, 1.4, .7, 'wooden_crate_01', 'sweet_potato'),
+             (8.3, 1.36, .58, 'wicker_basket_02', 'food_kiwi_01')]
+    for k, (fx, fy, h, holder, fruit) in enumerate(stand):
+        r = random.Random(40 + k).uniform(-.12, .12)
+        box(f'fstand{k}', fx - .27, fx + .27, fy - .22, fy + .22, 0, h, M['oak'], c='story')
+        if holder == 'wicker_basket_02':
+            prop(holder, fx - .06, fy - .02, h, rot=r)
+            heap(fruit, fx, fy, h + .06, k, .1, .08, n=10)
+        elif holder == 'wooden_crate_01':
+            prop(holder, fx, fy, h, rot=r, s=.62)
+            heap(fruit, fx, fy, h + .1, k, .2, .08, n=22)
+        else:
+            prop(holder, fx, fy, h, rot=r, s=.95)
+            heap(fruit, fx, fy, h + .1, k, .17, .12, n=24)
+    for k in range(2): prop('bananas', 8.95, 1.1 + k * .2, .35 + k * .04, rot=.4 + k * .7, s=.9)
+    box('fstand_bananas', 8.7, 9.2, .85, 1.45, 0, .35, M['oak'], c='story')
+    # Bread and cheese on a table in the middle.
+    desk(7.8, 3.9, 0, 1.5, .8)
+    for k, (bx, by) in enumerate(((7.3, 3.75), (7.5, 4.05), (7.75, 3.8))): prop('croissant', bx, by, .76, rot=k * 1.3)
+    prop('hamburger_buns', 7.6, 3.95, .76, rot=-.3)
+    for k in range(3): prop('CheeseBox_01', 8.2 + (k % 2) * .05, 3.85, .76 + k * .09, rot=.2 * k)
+    prop('wicker_basket_02', 8.35, 4.15, .76, rot=1.2)
+    prop('jug_01', 8.0, 4.1, .76, rot=2.1)
+
+def rng_r(seed): return random.Random(seed).uniform(0, 6.28)
 
 def heap(fruit, x, y, z, seed, rx, ry, n=26):
     """Fruit heaped in a crate or basket."""
@@ -818,21 +899,7 @@ def stock(B, lk):
     plane('wh.part', [(x1 - .01, .3, 0), (x1 - .01, SHOP_BACK, 0), (x1 - .01, SHOP_BACK, GF), (x1 - .01, .3, GF)], wh, c='story')
     gx, gy, z = GPOS['base']
     if lk == 'b':
-        bpy.data.objects['warehouse.floor'].data.materials[0] = M['epoxy']
-        for lx in (1.0, 5.0): B.box(lx - .05, lx + .05, .4, SHOP_BACK - .8, .006, .012, M['lane'])
-        room_light('warehouse', '#f4f7ff')
-        for k in range(8):   # narrow racks along the back, the same boxes on every level
-            sx = .75 + k * .62
-            prop('steel_frame_shelves_02', sx, SHOP_BACK - .3, 0)
-            for lvl in (.05, .56, 1.07, 1.58):
-                prop('cardboard_box_01', sx, SHOP_BACK - .3, lvl + .02, rot=math.pi / 2, s=.62)
-        pallet(B, 4.6, 4.6)
-        for lv in range(2):
-            for i in range(3):
-                for j in range(2):
-                    prop('cardboard_box_01', 4.6 - .38 + i * .38, 4.4 + j * .4, .145 + lv * .35, rot=math.pi / 2, s=.95)
-        prop('hand_truck', gx - 1.25, gy - .3, z, rot=.5)
-        for y in (2.0, 5.0): prop('mounted_fluorescent_lights', 2.9, y, GF - .01)
+        clean_hall(B)
         return
     if lk == 'c':
         bpy.data.objects['warehouse.floor'].data.materials[0] = M['old_wood']
@@ -856,6 +923,44 @@ def stock(B, lk):
         prop('cardboard_box_01', gx + 1.0 + bx, gy - .9 + by, z + bz, rot=r)
     for k in range(4): prop('plastic_crate_02', .9, 2.4, k * .25, rot=.05 * k)
     prop('wooden_ladder', 5.4, 5.8, 0, rot=-math.pi / 2 + .2)
+    for y in (2.0, 5.0): prop('mounted_fluorescent_lights', 2.9, y, GF - .01)
+
+def clean_hall(B):
+    """The warehouse as a clean hall, but a working one: racks of two widths along the back, filled at random
+    with boxes, crates, containers and cans; two pallets stacked unevenly; a barrel, jerrycans, a broom, a
+    wet-floor sign, an extinguisher; a walkway between two yellow lines."""
+    yb = SHOP_BACK
+    gx, gy, z = GPOS['base']
+    bpy.data.objects['warehouse.floor'].data.materials[0] = M['epoxy']
+    for lx in (2.0, 4.0): B.box(lx - .05, lx + .05, .4, yb - .8, .006, .012, M['lane'])
+    room_light('warehouse', '#f4f7ff')
+    for k, (pid, sx, w) in enumerate((('steel_frame_shelves_01', .95, 1.1), ('steel_frame_shelves_02', 1.85, .6),
+                                      ('steel_frame_shelves_01', 2.8, 1.1), ('steel_frame_shelves_02', 3.7, .6),
+                                      ('steel_frame_shelves_01', 4.65, 1.1))):
+        prop(pid, sx, yb - .3, 0)
+        fill(sx, yb - .3, 0, (.05, .56, 1.07, 1.58), w - .06, 50 + k, STORES)
+    prop('barrel_03', 5.42, yb - .55, 0, rot=.4)
+    rng = random.Random(9)
+    for (px, py, cols) in ((4.65, 4.6, 'boxes'), (1.25, 4.8, 'tubs')):
+        pallet(B, px, py)
+        for i in range(3):
+            for j in range(2):
+                n = rng.randint(1, 3) if cols == 'boxes' else rng.randint(1, 2)
+                for lv in range(n):
+                    if cols == 'boxes':
+                        prop('cardboard_box_01', px - .38 + i * .38 + rng.uniform(-.03, .03), py - .2 + j * .4, .125 + lv * .34,
+                             rot=math.pi / 2 + rng.uniform(-.12, .12), s=.95)
+                    elif i < 2:
+                        prop('industrial_pastic_container', px - .25 + i * .5, py - .18 + j * .4, .125 + lv * .42, rot=rng.uniform(-.1, .1), s=.85)
+    prop('hand_truck', gx - 1.3, gy - .4, z, rot=.5)
+    prop('cardboard_box_01', gx - 1.25, gy - .62, z + .02, rot=.4, s=.8)
+    for (bx, by, bz, r, sc) in ((3.95, 1.6, 0, .3, .9), (4.35, 1.75, 0, -.2, .75), (4.1, 1.65, .31, .6, .7)):
+        prop('cardboard_box_01', bx, by, bz, rot=r, s=sc)
+    prop('plastic_jerrycan', .55, 3.5, 0, rot=1.4); prop('metal_jerrycan', .58, 3.95, 0, rot=1.6)
+    prop('plastic_jerrycan', .6, 3.15, 0, rot=1.2, s=.9)
+    prop('WetFloorSign_01', 1.55, 1.2, 0, rot=.6)
+    prop('plastic_broom', 5.55, 3.4, 0, rot=-math.pi / 2)
+    prop('korean_fire_extinguisher_01', 5.68, 1.3, 0, rot=-math.pi / 2)
     for y in (2.0, 5.0): prop('mounted_fluorescent_lights', 2.9, y, GF - .01)
 
 def next_rooms():
@@ -883,7 +988,7 @@ def next_rooms():
 
 def dress():
     B = Batch('dress', c='story')
-    office_shell(B, 2, look('books')); office_shell(B, 1, look('admin'))
+    office_shell(B, 2, walls('books')); office_shell(B, 1, walls('admin'))
     books(B, look('books')); admin(B, look('admin')); shop(B, look('shop')); stock(B, look('stock'))
     next_rooms()
     B.done()
