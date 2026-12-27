@@ -18,9 +18,10 @@ files, Administración's post, phone and meeting corner, the shop's shelves, til
 the warehouse's racks and the stock count on a clipboard. The rooms beside them get desks, a meeting
 room and a small office, and keep a night light once theirs goes off (`next_rooms`, `NEXT`).
 Then scrolling takes the camera down its front. In each room a ghost from the app
-is at work and its screen shows the work beside it: Contabilidad files an invoice (second floor),
-Administración books a meeting from the mail (first floor), Marketing prepares an offer (the shop),
-Compras counts the stock and orders what runs short (the warehouse). A room's lights come on when its agent is done. Then the camera pulls
+is at work and its screen, glass over the film, shows the work beside it (Álvaro's picks, 2026-12-27):
+Contabilidad has the month in numbers and the bank matched (second floor), Administración the day's
+mail sorted, with what needs the owner (first floor), Marketing the offer waiting for a yes (the shop),
+Compras the stock as bars and the order for what runs short (the warehouse). A room's lights come on when its agent is done. Then the camera pulls
 back over the neighbourhood and Dirección's summary comes in on the owner's phone.
 
 The setting is a small business, so that any small company sees itself in it: a shop, a warehouse
