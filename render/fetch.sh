@@ -9,8 +9,12 @@ models=(Camera_01 cardboard_box_01 decorative_book_set_01 drawer_cabinet hand_tr
   steel_frame_shelves_01 wooden_crate_02 wooden_display_shelves_01
   hanging_picture_frame_01 hanging_picture_frame_02 hanging_picture_frame_03 wall_clock wooden_bookshelf_worn
   modern_wooden_cabinet desk_lamp_arm_01 binder_notebook planter_pot_clay book_encyclopedia_set_01
-  hanging_industrial_lamp steel_frame_shelves_02 mounted_fluorescent_lights mid_century_lounge_chair)
-textures=(laminate_floor_02 grey_oak_veneer_01 marble_01 concrete_floor_02 asphalt_floor beige_wall_001 poly_wool_herringbone)
+  hanging_industrial_lamp steel_frame_shelves_02 mounted_fluorescent_lights mid_century_lounge_chair
+  CashRegister_01 standing_chalkboard_01 clipboard vintage_stapler tea_set_01 standing_picture_frame_01
+  wine_bottles_01 wicker_basket_01 wicker_basket_02 food_apple_01 lemon yellow_onion wooden_crate_01
+  wooden_ladder plastic_crate_02 dining_chair_02 wooden_table_02 postcard_set_01 Shelf_01 CoffeeCart_01)
+textures=(laminate_floor_02 grey_oak_veneer_01 marble_01 concrete_floor_02 asphalt_floor beige_wall_001 poly_wool_herringbone
+  wooden_panels concrete_block_wall painted_plaster_wall brick_wall_02)
 get() { [ -s "$2" ] || { mkdir -p "$(dirname "$2")"; curl -sf -A ghostaff-render "$1" -o "$2"; }; }
 for kind in ph tex; do
   dest="$here/assets/$kind"

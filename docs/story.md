@@ -10,11 +10,13 @@ pavement, out of the shot, and the camera lets him go: it swings left and opens 
 while the rooms' lights go off, top floor first, and the agents appear in the dark rooms behind him, each with a violet flash that leaves its room dimly lit
 (`owner_path`, `portal`, `lights_off` and `appear` in `render/scene.py`, inside the hero). He is built
 from simple shapes on purpose: he reads as a silhouette, never as a particular person. The office floors
-end at a back wall with a door, bookcases, pictures and a clock (`dress`), so they read as real rooms.
+end at a panelled back wall with a door, and each room is dressed as its agent's place (`dress`):
+Contabilidad's files and second screen, Administración's meeting table and planning board, the shop's
+brick wall, till, chalkboard and fruit, the warehouse's pallets and the stock count on a clipboard.
 Then scrolling takes the camera down its front. In each room a ghost from the app
 is at work and its screen shows the work beside it: Contabilidad files an invoice (second floor),
-Atención answers a customer (first floor), Marketing prepares an offer (the shop), Compras asks for a
-delivery note (the warehouse). A room's lights come on when its agent is done. Then the camera pulls
+Administración books a meeting from the mail (first floor), Marketing prepares an offer (the shop),
+Compras counts the stock and orders what runs short (the warehouse). A room's lights come on when its agent is done. Then the camera pulls
 back over the neighbourhood and Dirección's summary comes in on the owner's phone.
 
 The setting is a small business, so that any small company sees itself in it: a shop, a warehouse

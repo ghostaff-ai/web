@@ -20,7 +20,7 @@ const es = {
     label: 'Un lunes en una tienda con Ghostaff',
     hint: 'Baja: un lunes con Ghostaff.',
     picture:
-      'Un edificio de tres plantas en una esquina de barrio al anochecer: abajo una tienda y su almacén, arriba dos plantas de oficina. En cada sitio un fantasma de Ghostaff trabaja: archiva una factura, atiende a un cliente, prepara una oferta y pide un albarán.',
+      'Un edificio de tres plantas en una esquina de barrio al anochecer: abajo una tienda y su almacén, arriba dos plantas de oficina. En cada sitio un fantasma de Ghostaff trabaja: archiva una factura, agenda una reunión, prepara una oferta y repone el almacén.',
     working: 'Trabajando',
     // One per floor, top to bottom. title: the line beside the screen; did: what the phone lists.
     books: {
@@ -28,8 +28,8 @@ const es = {
       did: 'Factura de la luz archivada y cuadrada', mail: 'Factura de la luz', amount: '214,30 €', bank: 'Cuadra con el banco',
     },
     desk: {
-      name: 'Atención', time: '19:40', state: 'Hecho', title: 'Cliente atendido.',
-      did: 'Reparto apuntado: jueves, 10:00', ask: '¿Me lo traéis esta semana?', answer: 'Sí, el jueves a las 10:00.',
+      name: 'Administración', time: '19:40', state: 'Hecho', title: 'Reunión agendada.',
+      did: 'Reunión con el proveedor: jueves, 10:00', ask: '¿Podemos vernos esta semana?', answer: 'Te propongo el jueves a las 10:00.',
     },
     social: {
       name: 'Marketing', time: '20:15', state: 'Espera tu sí', title: 'Oferta lista.',
@@ -37,8 +37,8 @@ const es = {
       photo: 'Latas de conserva sobre una mesa de la tienda, con un fantasma de Ghostaff detrás.',
     },
     stock: {
-      name: 'Compras', time: '20:50', state: 'Hecho', title: 'Albarán guardado.',
-      did: 'Albarán de diciembre pedido y guardado', ask: '¿Nos mandas el albarán?', file: 'albaran-diciembre.pdf',
+      name: 'Compras', time: '20:50', state: 'Hecho', title: 'Pedido hecho.',
+      did: 'Quedaban 4 cajas de tomate: pedidas 20', ask: 'Quedan 4 cajas de tomate. ¿Nos mandáis 20 para el miércoles?', file: 'pedido-tomate.pdf',
     },
     end: 'Y tú lo ves todo en el móvil.',
     phone: {
@@ -243,15 +243,15 @@ const en: Strings = {
     label: 'A Monday in a shop with Ghostaff',
     hint: 'Scroll down: a Monday with Ghostaff.',
     picture:
-      'A three-storey building on a neighbourhood corner at dusk: a shop and its warehouse downstairs, two office floors above. In each one a Ghostaff ghost is at work: filing an invoice, answering a customer, preparing an offer and asking for a delivery note.',
+      'A three-storey building on a neighbourhood corner at dusk: a shop and its warehouse downstairs, two office floors above. In each one a Ghostaff ghost is at work: filing an invoice, booking a meeting, preparing an offer and restocking the warehouse.',
     working: 'Working',
     books: {
       name: 'Accounts', time: '19:05', state: 'Done', title: 'Invoice filed.',
       did: 'Electricity bill filed and matched', mail: 'Electricity bill', amount: '€214.30', bank: 'Matches the bank',
     },
     desk: {
-      name: 'Customer service', time: '19:40', state: 'Done', title: 'Customer answered.',
-      did: 'Delivery booked: Thursday, 10:00', ask: 'Can you bring it this week?', answer: 'Yes, on Thursday at 10:00.',
+      name: 'Admin', time: '19:40', state: 'Done', title: 'Meeting booked.',
+      did: 'Supplier meeting: Thursday, 10:00', ask: 'Can we meet this week?', answer: 'How about Thursday at 10:00?',
     },
     social: {
       name: 'Marketing', time: '20:15', state: 'Waiting for your yes', title: 'Offer ready.',
@@ -259,8 +259,8 @@ const en: Strings = {
       photo: 'Tins of food on a table in the shop, with a Ghostaff ghost behind them.',
     },
     stock: {
-      name: 'Purchasing', time: '20:50', state: 'Done', title: 'Delivery note saved.',
-      did: 'December delivery note requested and saved', ask: 'Could you send us the delivery note?', file: 'delivery-note-december.pdf',
+      name: 'Purchasing', time: '20:50', state: 'Done', title: 'Order placed.',
+      did: 'Down to 4 boxes of tomatoes: 20 ordered', ask: 'We are down to 4 boxes of tomatoes. Could you send 20 by Wednesday?', file: 'order-tomatoes.pdf',
     },
     end: 'And you see it all on your phone.',
     phone: {
