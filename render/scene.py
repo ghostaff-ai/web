@@ -720,7 +720,7 @@ def admin(B, lk):
         prop('sofa_02', 12.6, BACK - .55, z, rot=math.pi)
         prop('modern_coffee_table_02', 12.6, 3.75, z, s=.6)
         prop('office_notepads', 12.5, 3.75, z + .23, rot=.4, s=.45)
-        cork_board(0, z + 1.25, 7, left=(ROOM[0] + .06, 3.0))
+        cork_board(0, z + 1.0, 7, left=(ROOM[0] + .06, 3.0))
         prop('potted_plant_01', 13.05, .9, z, s=1.3)
         prop('potted_plant_02', 11.25, BACK - .4, z, s=1.0)
         prop('modern_ceiling_lamp_01', gx, gy - .95, ceil(1) - 1.17)
@@ -782,7 +782,11 @@ def shop(B, lk):
         for sy in (1.9, 3.0, 4.1, 5.2): wooden_shelf(x0 + .2, sy, -math.pi / 2)
         for dx in (-.7, .7):
             prop('hanging_industrial_lamp', 13.6 + dx, 5.5, GF - .01)
-    prop('hanging_picture_frame_02', 7.9 if lk == 'a' else 9.0, SHOP_BACK - .02, 2.5)
+    if lk == 'a':
+        prop('hanging_picture_frame_03', 8.0, SHOP_BACK - .02, 2.45)
+        prop('hanging_picture_frame_01', 10.1, SHOP_BACK - .02, 2.55)
+    else:
+        prop('hanging_picture_frame_02', 9.0, SHOP_BACK - .02, 2.5)
     for dx in (-.65, .65):
         prop('hanging_industrial_lamp', gx + dx, gy - .95, GF - .01)
         ld = bpy.data.lights.new(f'pendant{dx}', 'POINT'); ld.color = hexc('#ffd6a0'); ld.shadow_soft_size = .12
@@ -821,26 +825,19 @@ def fill(x, y, rot, levels, width, seed, goods, empty=.2):
 
 def grocer():
     """The brick-walled grocer, not tidy: shelves of different kinds and heights along the back, each filled
-    at random; a glass cabinet, a barrel of limes; by the window a fruit stand of mixed crates and baskets at
+    at random; a barrel of limes; by the window a fruit stand of mixed crates and baskets at
     different heights; bread and cheese on a table in the middle."""
     yb = SHOP_BACK
     prop('painted_wooden_shelves', 6.45, yb - .38, 0, rot=math.pi)
     for (px, pid) in ((6.35, 'jug_01'), (6.55, 'metal_jug')): prop(pid, px, yb - .2, 1.12, rot=rng_r(px))
-    for k, sx in enumerate((7.25, 8.4)):
+    for k, sx in enumerate((7.25, 8.4, 9.55, 10.65)):
         prop('wooden_display_shelves_01', sx, yb - .2, 0, rot=math.pi)
         fill(sx, yb - .2, math.pi, (.02, .42, .82, 1.22), 1.0, 20 + k, PANTRY, empty=.06)
-        if k == 0: prop('wine_bottles_01', sx + .3, yb - .2, 1.56, rot=math.pi, s=.8)
-        else: prop('wicker_basket_02', sx, yb - .2, 1.56, rot=.4)
-    prop('vintage_cabinet_01', 10.0, yb - .4, 0, rot=math.pi)
+        if k % 2 == 0: prop('wine_bottles_01', sx + .3, yb - .2, 1.56, rot=math.pi, s=.8)
+        else: prop('wicker_basket_02', sx, yb - .2, 1.56, rot=.4 + k)
     prop('Barrel_01', 11.5, yb - .45, 0, rot=.3)
     prop('wicker_basket_01', 11.5, yb - .45, .87, rot=.2)
     for k in range(7): prop('food_lime_01', 11.44 + (k % 4) * .05, yb - .5 + (k // 4) * .06, .93)
-    for k, sx in enumerate((12.9, 14.05)):   # behind the counter: wine and tins
-        prop('wooden_display_shelves_01', sx, yb - .2, 0, rot=math.pi)
-        fill(sx, yb - .2, math.pi, (.42, .82, 1.22), 1.0, 30 + k, PANTRY, empty=.1)
-        prop('wine_bottles_01', sx - .35, yb - .2, .02, rot=math.pi, s=.85)
-        prop('wine_bottles_01', sx + (.3 if k else -.35), yb - .2, 1.56, rot=math.pi, s=.8)
-    prop('painted_wooden_shelves', 15.15, yb - .38, 0, rot=math.pi)
     # The fruit stand by the window: crates and baskets on stands of different heights, two rows.
     stand = [(6.75, .85, .3, 'wooden_crate_01', 'food_apple_01'), (7.35, .82, .4, 'plastic_crate_02', 'lemon'),
              (7.95, .88, .25, 'wooden_crate_01', 'yellow_onion'), (8.55, .84, .36, 'plastic_crate_02', 'food_pomegranate_01'),
@@ -946,8 +943,8 @@ def clean_hall(B):
             for lv in range(rng.randint(1, 3)):
                 prop('cardboard_box_01', px - .38 + i * .38 + rng.uniform(-.03, .03), py - .2 + j * .4, .125 + lv * .34,
                      rot=math.pi / 2 + rng.uniform(-.12, .12), s=.95)
-    prop('hand_truck', gx - 1.4, gy + 1.3, z, rot=.5)
-    prop('cardboard_box_01', gx - 1.35, gy + 1.08, z + .02, rot=.4, s=.8)
+    prop('hand_truck', 1.0, 4.7, z, rot=.5)
+    prop('cardboard_box_01', 1.05, 4.48, z + .02, rot=.4, s=.8)
     for (bx, by, bz, r, sc) in ((3.95, 1.6, 0, .3, .9), (4.35, 1.75, 0, -.2, .75), (4.1, 1.65, .31, .6, .7)):
         prop('cardboard_box_01', bx, by, bz, rot=r, s=sc)
     prop('plastic_jerrycan', .55, 3.5, 0, rot=1.4); prop('metal_jerrycan', .58, 3.95, 0, rot=1.6)
