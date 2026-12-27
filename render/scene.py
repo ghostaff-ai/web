@@ -50,9 +50,9 @@ def ceil(i):
     return GF if i == 0 else fl(i) + FH
 TOP = ceil(2) + SLAB                    # the roof
 GHOST_H = 1.4
-DESK = .68                              # a desktop's height (lowered from .76, Álvaro, 2026-12-27)
+DESK = .6                               # a desktop's height, low so the agents show under it (Álvaro, 2026-12-27)
 # How high each agent floats: low behind a desk, so its tail shows under the desktop (Álvaro, 2026-12-27).
-HOVER = {'finanzas': .32, 'secretaria': .2, 'redes': .2, 'base': .5}
+HOVER = {'finanzas': .18, 'secretaria': .2, 'redes': .2, 'base': .5}
 # Rooms at a real size (Álvaro, 2026-12-27: «not so big»). Each office floor is three rooms behind its four
 # windows: the agent's office (one window, ROOM), a bigger office on the left and a small room on the right,
 # all 5.2 m deep. On the ground floor the shop and the warehouse end at SHOP_BACK; the hall stands beside.
