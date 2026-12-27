@@ -50,6 +50,7 @@ def ceil(i):
     return GF if i == 0 else fl(i) + FH
 TOP = ceil(2) + SLAB                    # the roof
 GHOST_H = 1.4
+DESK = .68                              # a desktop's height (lowered from .76, Álvaro, 2026-12-27)
 # How high each agent floats: low behind a desk, so its tail shows under the desktop (Álvaro, 2026-12-27).
 HOVER = {'finanzas': .32, 'secretaria': .2, 'redes': .2, 'base': .5}
 # Rooms at a real size (Álvaro, 2026-12-27: «not so big»). Each office floor is three rooms behind its four
@@ -655,7 +656,7 @@ def books(B, lk):
     """Contabilidad, second floor. a: a traditional gestoría (oak, bookcase, filing cabinet, rug). b: a bright
     modern office (white desk, two screens, a low sideboard, plants, a pendant). c: a green study (dark wood,
     bookcase, filing cabinet, pictures, a brass lamp)."""
-    z = fl(2); dz = z + .76
+    z = fl(2); dz = z + DESK
     gx, gy, _ = GPOS['finanzas']
     desk(gx, gy - .95, z, 2.0, .85, top=M['white'] if lk == 'b' else M['oak'])
     monitor(gx - .78, gy - .85, dz, rot=facing(gx - .78, gy - .85, 'finanzas'))
@@ -695,7 +696,7 @@ def admin(B, lk):
     """Administración, first floor: the mail and the diary. a: wood, a small meeting table for four and the
     week's planning board on the left wall. b: modern, white, a sofa corner and a screen for calls. c: a classic secretary's
     office, a sideboard with tea and a wall planner."""
-    z = fl(1); dz = z + .76
+    z = fl(1); dz = z + DESK
     gx, gy, _ = GPOS['secretaria']
     desk(gx, gy - .95, z, 2.0, .85, top=M['white'] if lk == 'b' else M['oak'])
     monitor(gx - .8, gy - .85, dz, rot=facing(gx - .8, gy - .85, 'secretaria'))
@@ -717,7 +718,7 @@ def admin(B, lk):
         prop('potted_plant_01', 13.05, .9, z, s=1.2)
         B.box(11.6, 13.4, 3.1, 5.1, z + .006, z + .018, M['rug'])
     elif lk == 'b':
-        prop('sofa_02', 12.6, BACK - .55, z, rot=math.pi)
+        prop('sofa_02', 12.42, BACK - .6, z, rot=math.pi, s=1.15)
         prop('modern_coffee_table_02', 12.6, 3.75, z, s=.6)
         prop('office_notepads', 12.5, 3.75, z + .23, rot=.4, s=.45)
         cork_board(0, z + 1.0, 7, left=(ROOM[0] + .06, 3.0))
@@ -747,9 +748,9 @@ def shop(B, lk):
     gx, gy, z = GPOS['redes']
     # Marketing's table at the window: tins ready for a photo, the camera.
     desk(gx, gy - .95, z, 2.2, .9, top=M['white'])
-    prop('long_life_food', gx + .05, gy - 1.08, z + .76, rot=.12, s=1.1)
-    prop('russian_food_cans_01', gx + .62, gy - 1.0, z + .76, rot=-.3, s=1.5)
-    prop('Camera_01', gx - .8, gy - 1.1, z + .76, rot=.9, s=1.1)
+    prop('long_life_food', gx + .05, gy - 1.08, z + DESK, rot=.12, s=1.1)
+    prop('russian_food_cans_01', gx + .62, gy - 1.0, z + DESK, rot=-.3, s=1.5)
+    prop('Camera_01', gx - .8, gy - 1.1, z + DESK, rot=.9, s=1.1)
     # The chalkboard with the offer Marketing is preparing.
     prop('standing_chalkboard_01', 14.1, 1.0, 0, rot=0)
     for word, zt, size in (('-20 %', 1.13, .2), ('CONSERVAS', .9, .1)):   # chalked on its slanted face
@@ -826,7 +827,7 @@ def fill(x, y, rot, levels, width, seed, goods, empty=.2):
 def grocer():
     """The brick-walled grocer, not tidy: shelves of different kinds and heights along the back, each filled
     at random; a barrel of limes; by the window a fruit stand of mixed crates and baskets at
-    different heights; bread and cheese on a table in the middle."""
+    different heights."""
     yb = SHOP_BACK
     prop('painted_wooden_shelves', 6.45, yb - .38, 0, rot=math.pi)
     for (px, pid) in ((6.35, 'jug_01'), (6.55, 'metal_jug')): prop(pid, px, yb - .2, 1.12, rot=rng_r(px))
@@ -857,13 +858,6 @@ def grocer():
             heap(fruit, fx, fy, h + .1, k, .17, .12, n=24)
     for k in range(2): prop('bananas', 8.95, 1.1 + k * .2, .35 + k * .04, rot=.4 + k * .7, s=.9)
     box('fstand_bananas', 8.7, 9.2, .85, 1.45, 0, .35, M['oak'], c='story')
-    # Bread and cheese on a table in the middle.
-    desk(7.8, 3.9, 0, 1.5, .8)
-    for k, (bx, by) in enumerate(((7.3, 3.75), (7.5, 4.05), (7.75, 3.8))): prop('croissant', bx, by, .76, rot=k * 1.3)
-    prop('hamburger_buns', 7.6, 3.95, .76, rot=-.3)
-    for k in range(3): prop('CheeseBox_01', 8.2 + (k % 2) * .05, 3.85, .76 + k * .09, rot=.2 * k)
-    prop('wicker_basket_02', 8.35, 4.15, .76, rot=1.2)
-    prop('jug_01', 8.0, 4.1, .76, rot=2.1)
 
 def rng_r(seed): return random.Random(seed).uniform(0, 6.28)
 
@@ -943,8 +937,8 @@ def clean_hall(B):
             for lv in range(rng.randint(1, 3)):
                 prop('cardboard_box_01', px - .38 + i * .38 + rng.uniform(-.03, .03), py - .2 + j * .4, .125 + lv * .34,
                      rot=math.pi / 2 + rng.uniform(-.12, .12), s=.95)
-    prop('hand_truck', 1.0, 4.7, z, rot=.5)
-    prop('cardboard_box_01', 1.05, 4.48, z + .02, rot=.4, s=.8)
+    prop('hand_truck', .62, 4.75, z, rot=.25)
+    prop('cardboard_box_01', .64, 4.52, z + .02, rot=.15, s=.8)
     for (bx, by, bz, r, sc) in ((3.95, 1.6, 0, .3, .9), (4.35, 1.75, 0, -.2, .75), (4.1, 1.65, .31, .6, .7)):
         prop('cardboard_box_01', bx, by, bz, rot=r, s=sc)
     prop('plastic_jerrycan', .55, 3.5, 0, rot=1.4); prop('metal_jerrycan', .58, 3.95, 0, rot=1.6)
@@ -958,7 +952,7 @@ def next_rooms():
     """The rooms beside each agent's office, seen through the other windows: desks on the left, a meeting
     room (second floor) and a small office (first floor) on the right."""
     for i in (1, 2):
-        z = fl(i); dz = z + .76
+        z = fl(i); dz = z + DESK
         for (px, py) in ((2.5, 2.2), (6.5, 2.2)):
             desk(px, py, z, 2.0, .85)
             prop('modern_arm_chair_01', px, py + .9, z, rot=math.pi)
@@ -1132,9 +1126,9 @@ def place_owner(p):
 # ---------------------------------------------------------------- furniture
 def desk(x, y, z, w, d, top=None):
     top = top or M['oak']
-    box(f'desktop{x}{y}{z}', x - w / 2, x + w / 2, y - d / 2, y + d / 2, z + .72, z + .76, top, c='story', bevel=.006)
+    box(f'desktop{x}{y}{z}', x - w / 2, x + w / 2, y - d / 2, y + d / 2, z + DESK - .04, z + DESK, top, c='story', bevel=.006)
     for sx in (-1, 1):
-        box(f'leg{x}{y}{z}{sx}', x + sx * (w / 2 - .08) - .03, x + sx * (w / 2 - .08) + .03, y - d / 2 + .06, y + d / 2 - .06, z, z + .72, M['steel'], c='story')
+        box(f'leg{x}{y}{z}{sx}', x + sx * (w / 2 - .08) - .03, x + sx * (w / 2 - .08) + .03, y - d / 2 + .06, y + d / 2 - .06, z, z + DESK - .04, M['steel'], c='story')
 
 def laptop(x, y, z, rot):
     root = bpy.data.objects.new('laptop', None); root.location = (x, y, z); root.rotation_euler = (0, 0, rot)
