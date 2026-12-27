@@ -668,7 +668,7 @@ def books(B, lk):
         prop('potted_plant_04', 11.0, BACK - .33, z + .68, s=1.0)
         for k in range(4): prop('binder_notebook', 12.3 + k * .07, BACK - .3, z + .68, rot=math.pi / 2 + .05 * k)
         prop('standing_picture_frame_01', 12.9, BACK - .3, z + .68, rot=math.pi + .2)
-        prop('hanging_picture_frame_02', 11.9, BACK - .02, z + 1.7)
+        prop('hanging_picture_frame_02', 12.45, BACK - .02, z + 1.95)
         prop('potted_plant_01', 13.0, .9, z, s=1.3)
         prop('modern_ceiling_lamp_01', gx, gy - .95, ceil(2) - 1.17)
         return
@@ -721,8 +721,6 @@ def admin(B, lk):
         prop('modern_coffee_table_02', 12.6, 3.75, z, s=.6)
         prop('office_notepads', 12.5, 3.75, z + .23, rot=.4, s=.45)
         cork_board(0, z + 1.25, 7, left=(ROOM[0] + .06, 3.0))
-        box('call.screen', 10.45, 11.75, BACK - .1, BACK - .05, z + 1.2, z + 1.94, M['black'], c='story', bevel=.01)
-        box('call.face', 10.49, 11.71, BACK - .105, BACK - .1, z + 1.24, z + 1.9, M['ui_dim'], c='story')
         prop('potted_plant_01', 13.05, .9, z, s=1.3)
         prop('potted_plant_02', 11.25, BACK - .4, z, s=1.0)
         prop('modern_ceiling_lamp_01', gx, gy - .95, ceil(1) - 1.17)
@@ -759,9 +757,9 @@ def shop(B, lk):
         t.rotation_euler.x = math.pi / 2 - math.atan(.38 / 1.51)
     # The counter at the back right, the till on it; shelves behind.
     counter(13.6, 5.5, 0)
-    prop('CashRegister_01', 14.4, 5.45, .94, rot=math.pi * .85, s=.8)
-    prop('wicker_basket_01', 12.6, 5.35, .94)
-    for k in range(6): prop('lemon', 12.52 + (k % 3) * .07, 5.3 + (k // 3) * .07, 1.0)
+    prop('CashRegister_01', 12.75, 5.45, .94, rot=math.pi * .9, s=.85)
+    prop('wicker_basket_01', 14.6, 5.35, .94)
+    for k in range(6): prop('lemon', 14.52 + (k % 3) * .07, 5.3 + (k // 3) * .07, 1.0)
     fruit = [(7.0, 'food_apple_01'), (7.6, 'lemon'), (8.2, 'yellow_onion')]
     if lk == 'c':   # steel gondolas, crates of fruit on a white stand, modern lamps
         for sx in (6.9, 8.0, 9.1, 10.2): shelf_row(sx, SHOP_BACK - .3, 0)
@@ -927,7 +925,7 @@ def stock(B, lk):
 
 def clean_hall(B):
     """The warehouse as a clean hall, but a working one: racks of two widths along the back, filled at random
-    with boxes, crates, containers and cans; two pallets stacked unevenly; a barrel, jerrycans, a broom, a
+    with boxes, crates, containers and cans; a pallet stacked unevenly; a barrel, jerrycans, a broom, a
     wet-floor sign, an extinguisher; a walkway between two yellow lines."""
     yb = SHOP_BACK
     gx, gy, z = GPOS['base']
@@ -941,19 +939,15 @@ def clean_hall(B):
         fill(sx, yb - .3, 0, (.05, .56, 1.07, 1.58), w - .06, 50 + k, STORES)
     prop('barrel_03', 5.42, yb - .55, 0, rot=.4)
     rng = random.Random(9)
-    for (px, py, cols) in ((4.65, 4.6, 'boxes'), (1.25, 4.8, 'tubs')):
-        pallet(B, px, py)
-        for i in range(3):
-            for j in range(2):
-                n = rng.randint(1, 3) if cols == 'boxes' else rng.randint(1, 2)
-                for lv in range(n):
-                    if cols == 'boxes':
-                        prop('cardboard_box_01', px - .38 + i * .38 + rng.uniform(-.03, .03), py - .2 + j * .4, .125 + lv * .34,
-                             rot=math.pi / 2 + rng.uniform(-.12, .12), s=.95)
-                    elif i < 2:
-                        prop('industrial_pastic_container', px - .25 + i * .5, py - .18 + j * .4, .125 + lv * .42, rot=rng.uniform(-.1, .1), s=.85)
-    prop('hand_truck', gx - 1.3, gy - .4, z, rot=.5)
-    prop('cardboard_box_01', gx - 1.25, gy - .62, z + .02, rot=.4, s=.8)
+    px, py = 4.65, 4.6
+    pallet(B, px, py)
+    for i in range(3):
+        for j in range(2):
+            for lv in range(rng.randint(1, 3)):
+                prop('cardboard_box_01', px - .38 + i * .38 + rng.uniform(-.03, .03), py - .2 + j * .4, .125 + lv * .34,
+                     rot=math.pi / 2 + rng.uniform(-.12, .12), s=.95)
+    prop('hand_truck', gx - 1.4, gy + 1.3, z, rot=.5)
+    prop('cardboard_box_01', gx - 1.35, gy + 1.08, z + .02, rot=.4, s=.8)
     for (bx, by, bz, r, sc) in ((3.95, 1.6, 0, .3, .9), (4.35, 1.75, 0, -.2, .75), (4.1, 1.65, .31, .6, .7)):
         prop('cardboard_box_01', bx, by, bz, rot=r, s=sc)
     prop('plastic_jerrycan', .55, 3.5, 0, rot=1.4); prop('metal_jerrycan', .58, 3.95, 0, rot=1.6)
@@ -1155,13 +1149,14 @@ def laptop(x, y, z, rot):
 
 def counter(x, y, z):
     box('counter_top', x - 1.6, x + 1.6, y - .45, y + .3, z + .9, z + .94, M['marble'], c='story', bevel=.006)
-    box('counter_body', x - 1.55, x + 1.55, y - .38, y + .28, z, z + .9, M['black'], c='story')
-    slats = Batch('counter_slats', c='story')
-    n = 40
-    for k in range(n):
-        sx = x - 1.55 + (k + .5) * 3.1 / n
-        slats.box(sx - .028, sx + .028, y - .46, y - .38, z + .05, z + .9, M['oak'])
-    slats.done()
+    # A shop counter as people know it: dark wood, four raised oak panels on its front, a kick plate.
+    box('counter_body', x - 1.55, x + 1.55, y - .38, y + .28, z, z + .9, M['door_wood'], c='story')
+    P = Batch('counter_panels', c='story')
+    for k in range(4):
+        px = x - 1.55 + .1 + k * (3.1 - .2) / 4
+        P.box(px + .05, px + (3.1 - .2) / 4 - .05, y - .41, y - .38, z + .2, z + .78, M['oak'])
+    P.box(x - 1.55, x + 1.55, y - .42, y - .38, z, z + .1, M['black'])
+    P.done()
     box('counter_desk', x - 1.5, x + 1.5, y + .28, y + .75, z + .74, z + .78, M['oak'], c='story')
 
 def softbox(x, y, z):
