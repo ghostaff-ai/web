@@ -9,6 +9,7 @@ blender -b --factory-startup --python render/scene.py -- <variant> [options]   (
   --scale s      resolution scale for quick previews (default 1)
   --samples n    Cycles samples (default 48)
   --force        render frames again even if they exist
+  --look r=l,..  a room's look, to compare: books, admin (the offices), shop, stock; a (default), b or c
   --save         also save the .blend next to the frames
 
 The building: the shop and its warehouse on the ground floor, offices on the two floors above. One agent
@@ -54,6 +55,10 @@ BACK = 8.6                              # the office floors' back wall: their ro
 # on the first, Marketing in the shop and Compras in the warehouse beside it. The camera goes down the front.
 STORY = ['finanzas', 'secretaria', 'redes', 'base']
 GPOS = {'finanzas': (11.3, 2.6, fl(2)), 'secretaria': (11.3, 2.6, fl(1)), 'redes': (11.0, 2.5, 0.), 'base': (3.0, 2.8, 0.)}
+
+# Each room's look (render/scene.py --look): a is the chosen one; b and c are the alternatives shown to choose.
+LOOK = dict(kv.split('=') for kv in (opt('--look') or '').split(',') if kv)
+def look(room): return LOOK.get(room, 'a')
 
 # ---------------------------------------------------------------- scroll beats, as in src/scripts/story.ts
 HERO_END, TRAVEL, HOLD, FINAL = .05, .065, .125, (.82, .92)
@@ -326,6 +331,17 @@ def materials():
     M['mug'] = mat('mug', hexc('#2f5e52'), rough=.3)
     M['files'] = [mat(f'file{k}', hexc(c), rough=.5) for k, c in enumerate(['#2c4a7a', '#7a2c2c', '#3d6b45'])]
     M['chalk'] = emit_mat('chalk', hexc('#f2efe6'), .8)   # lit a little, so it reads from the street at night
+    M['white_wall'] = tex_mat('white_wall', 'painted_plaster_wall', size=2.5, tint=hexc('#ffffff'))
+    M['green_wall'] = tex_mat('green_wall', 'painted_plaster_wall', size=2.5, tint=hexc('#3f6656'))
+    M['brick_old'] = tex_mat('brick_old', 'brick_wall_02', size=2.6, tint=hexc('#c99a7c'))
+    M['tiles'] = tex_mat('tiles', 'long_white_tiles', size=1.2, tint=hexc('#ffffff'))
+    M['planks'] = tex_mat('planks', 'white_planks_clean', size=2.4, tint=hexc('#ffffff'))
+    M['terracotta'] = tex_mat('terracotta', 'terracotta_floor_tiles', size=1.6)
+    M['polished'] = tex_mat('polished', 'smooth_concrete_floor', size=3.0, tint=hexc('#d9d9d6'), rough_k=.6)
+    M['epoxy'] = mat('epoxy', hexc('#7c8088'), rough=.3)
+    M['lane'] = mat('lane', hexc('#f2c230'), rough=.5)
+    M['old_wood'] = tex_mat('old_wood', 'old_wood_floor', size=2.2)
+    M['dark_oak'] = tex_mat('dark_oak', 'laminate_floor_02', size=2.2, tint=hexc('#9a7a5e'))
     # A screen in use: a cool page with darker lines, gently lit.
     M['ui'] = screen_mat('ui')
     M['ui_dim'] = emit_mat('ui_dim', hexc('#3b4a6b'), 1.2)
@@ -590,15 +606,20 @@ def dress():
     B = Batch('dress', c='story')
     for i in (1, 2):
         z, zc = fl(i), ceil(i)
-        wall(B, 'y', BACK, .15, 0, W - .3, z, zc, [(13.4, 14.4, z, z + 2.15)], M['wall'])
-        panelling(B, z, zc)
+        lk = look('books' if i == 2 else 'admin')
+        wm = {'a': M['wall'], 'b': M['white_wall'], 'c': M['green_wall']}[lk]
+        wall(B, 'y', BACK, .15, 0, W - .3, z, zc, [(13.4, 14.4, z, z + 2.15)], wm)
+        if lk != 'b': panelling(B, z, zc)
+        floor = bpy.data.objects['accounts.floor' if i == 2 else 'service.floor']
+        floor.data.materials[0] = {'a': M['floor_oak'], 'b': M['polished'], 'c': M['dark_oak']}[lk]
+        room_light('accounts' if i == 2 else 'service', {'a': '#ffe7c9', 'b': '#fff4e8', 'c': '#ffdcb0'}[lk])
         B.box(13.42, 14.38, BACK + .05, BACK + .1, z, z + 2.13, M['door_wood'])
         for (a, b) in ((13.3, 13.4), (14.4, 14.5)): B.box(a, b, BACK - .06, BACK - .03, z, z + 2.25, M['skirting'])
         B.box(13.3, 14.5, BACK - .06, BACK - .03, z + 2.15, z + 2.25, M['skirting'])
         B.box(13.55, 13.7, BACK - .09, BACK + .05, z + 1.02, z + 1.06, M['brass'])
         for (a, b) in ((0, 13.3), (14.5, W - .3)): B.box(a, b, BACK - .05, BACK - .03, z, z + .1, M['skirting'])
         for x in (.005, W - .305):
-            plane(f'lining{i}{x}', [(x, 0, z), (x, BACK, z), (x, BACK, zc), (x, 0, zc)], M['wall'], c='story')
+            plane(f'lining{i}{x}', [(x, 0, z), (x, BACK, z), (x, BACK, zc), (x, 0, zc)], wm, c='story')
         B.box(0, .02, .3, BACK, z, z + .09, M['skirting']); B.box(W - .32, W - .3, .3, BACK, z, z + .09, M['skirting'])
 
     # Contabilidad, second floor: the books. Its desk with a second screen, a lamp and the month's papers;
@@ -659,7 +680,12 @@ def dress():
 
     # The shop, Marketing: a brick back wall, two pendant lamps over the table, the till on the counter,
     # a chalkboard with the offer Marketing is preparing, crates of fruit by the window.
-    plane('shop.brick', [(6.0, D - .51, 0), (W - .3, D - .51, 0), (W - .3, D - .51, GF), (6.0, D - .51, GF)], M['brick'], c='story')
+    sm = {'a': M['brick'], 'b': M['tiles'], 'c': M['planks']}[look('shop')]
+    plane('shop.back', [(6.0, D - .51, 0), (W - .3, D - .51, 0), (W - .3, D - .51, GF), (6.0, D - .51, GF)], sm, c='story')
+    if look('shop') != 'a':
+        plane('shop.side', [(6.01, .3, 0), (6.01, D - .5, 0), (6.01, D - .5, GF), (6.01, .3, GF)], sm, c='story')
+        bpy.data.objects['shop.floor'].data.materials[0] = {'b': M['terracotta'], 'c': M['polished']}[look('shop')]
+        room_light('shop', {'b': '#ffe2bd', 'c': '#fff6ec'}[look('shop')])
     gx, gy, _ = GPOS['redes']
     for dx in (-.65, .65):
         prop('hanging_industrial_lamp', gx + dx, gy - .95, GF - .01)
@@ -684,8 +710,17 @@ def dress():
     prop('hanging_picture_frame_02', 9.0, D - .54, 2.6)
 
     # The warehouse, Compras: concrete block walls, fluorescent tubes, pallets of boxes to count, a ladder.
-    plane('wh.back', [(.3, D - .51, 0), (5.8, D - .51, 0), (5.8, D - .51, GF), (.3, D - .51, GF)], M['block'], c='story')
-    plane('wh.side', [(.31, .3, 0), (.31, D - .5, 0), (.31, D - .5, GF), (.31, .3, GF)], M['block'], c='story')
+    wh = {'a': M['block'], 'b': M['white_wall'], 'c': M['brick_old']}[look('stock')]
+    plane('wh.back', [(.3, D - .51, 0), (5.8, D - .51, 0), (5.8, D - .51, GF), (.3, D - .51, GF)], wh, c='story')
+    plane('wh.side', [(.31, .3, 0), (.31, D - .5, 0), (.31, D - .5, GF), (.31, .3, GF)], wh, c='story')
+    plane('wh.part', [(5.79, .3, 0), (5.79, D - .5, 0), (5.79, D - .5, GF), (5.79, .3, GF)], wh, c='story')
+    if look('stock') == 'b':   # a clean hall: a grey resin floor with yellow lanes
+        bpy.data.objects['warehouse.floor'].data.materials[0] = M['epoxy']
+        for lx in (.9, 5.2): B.box(lx - .05, lx + .05, .4, D - .6, .006, .012, M['lane'])
+        room_light('warehouse', '#f4f7ff')
+    if look('stock') == 'c':
+        bpy.data.objects['warehouse.floor'].data.materials[0] = M['old_wood']
+        room_light('warehouse', '#ffd9a8')
     for y in (3.5, 7.5, 11.5):
         prop('mounted_fluorescent_lights', 2.9, y, GF - .01)
     prop('steel_frame_shelves_02', 5.4, 3.6, 0, rot=-math.pi / 2)
@@ -698,6 +733,11 @@ def dress():
     prop('wooden_ladder', 5.0, 7.6, 0, rot=-math.pi / 2 + .2)
     for k in range(4): prop('plastic_crate_02', 1.0, 3.2, k * .25, rot=.05 * k)
     B.done()
+
+def room_light(name, color):
+    """Sets the colour of a room's ceiling light."""
+    for ld in bpy.data.lights:
+        if ld.name.startswith(f'{name}.a'): ld.color = hexc(color)
 
 def pallet(B, x, y):
     """A wooden pallet, 1.2 by 0.8 m."""

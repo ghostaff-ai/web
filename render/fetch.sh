@@ -14,7 +14,8 @@ models=(Camera_01 cardboard_box_01 decorative_book_set_01 drawer_cabinet hand_tr
   wine_bottles_01 wicker_basket_01 wicker_basket_02 food_apple_01 lemon yellow_onion wooden_crate_01
   wooden_ladder plastic_crate_02 dining_chair_02 wooden_table_02 postcard_set_01 Shelf_01 CoffeeCart_01)
 textures=(laminate_floor_02 grey_oak_veneer_01 marble_01 concrete_floor_02 asphalt_floor beige_wall_001 poly_wool_herringbone
-  wooden_panels concrete_block_wall painted_plaster_wall brick_wall_02)
+  wooden_panels concrete_block_wall painted_plaster_wall brick_wall_02
+  smooth_concrete_floor long_white_tiles terracotta_floor_tiles white_planks_clean old_wood_floor)
 get() { [ -s "$2" ] || { mkdir -p "$(dirname "$2")"; curl -sf -A ghostaff-render "$1" -o "$2"; }; }
 for kind in ph tex; do
   dest="$here/assets/$kind"
