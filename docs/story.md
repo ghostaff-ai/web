@@ -13,10 +13,10 @@ from simple shapes on purpose: he reads as a silhouette, never as a particular p
 real-sized: each office floor is three rooms 5.2 m deep behind its four windows, the agent's office one
 window wide (`ROOM`), and the shop and the warehouse end 7 m in (`SHOP_BACK`). Each agent's room is
 dressed as its place (`dress`), in one of three looks that change its furniture as well as its walls,
-floor and light (`--look books=c,admin=a,shop=b,stock=b`; `a` when not given): Contabilidad's desk and
+floor and light (`--look books=a,...`; the picked ones, `PICKED`, when not given): Contabilidad's desk and
 files, Administración's post, phone and meeting corner, the shop's shelves, till, chalkboard and fruit,
 the warehouse's racks and the stock count on a clipboard. The rooms beside them get desks, a meeting
-room and a waiting room, and keep a night light once theirs goes off (`next_rooms`, `NEXT`).
+room and a small office, and keep a night light once theirs goes off (`next_rooms`, `NEXT`).
 Then scrolling takes the camera down its front. In each room a ghost from the app
 is at work and its screen shows the work beside it: Contabilidad files an invoice (second floor),
 Administración books a meeting from the mail (first floor), Marketing prepares an offer (the shop),
