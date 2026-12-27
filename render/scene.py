@@ -50,7 +50,14 @@ def ceil(i):
     return GF if i == 0 else fl(i) + FH
 TOP = ceil(2) + SLAB                    # the roof
 GHOST_H = 1.4
-BACK = 8.6                              # the office floors' back wall: their rooms end here
+# Rooms at a real size (Álvaro, 2026-12-27: «not so big»). Each office floor is three rooms behind its four
+# windows: the agent's office (one window, ROOM), a bigger office on the left and a small room on the right,
+# all 5.2 m deep. On the ground floor the shop and the warehouse end at SHOP_BACK; the hall stands beside.
+BACK = 5.2                              # the office floors' back wall
+ROOM = (9.1, 13.5)                      # the agent's office on each office floor, between two window piers
+DOOR = (9.4, 10.2)                      # its door, in the back wall
+SHOP = (6.0, 15.5)                      # the shop, from the warehouse wall to the hall
+SHOP_BACK = 7.0                         # the shop's and the warehouse's back wall
 # The agents in the page's order (src/components/Story.astro): Contabilidad on the second floor, Administración
 # on the first, Marketing in the shop and Compras in the warehouse beside it. The camera goes down the front.
 STORY = ['finanzas', 'secretaria', 'redes', 'base']
@@ -439,6 +446,7 @@ def key_light(ghost, power=60.):
     return (kd, power)
 
 # ---------------------------------------------------------------- the company's building
+NEXT = []   # the other rooms of the office floors: (page order of the floor's agent, its lights)
 ZONE = {}   # per agent: its room's lights and panel materials, dimmed until the agent is done
 
 def building():
@@ -477,7 +485,7 @@ def building():
             B.box(a - .08, b + .08, -.45, -.28, c0 - .1, c0, M['stone'])
         B.box(-.3, W, -.4, -.3, ceil(i) + .05, ceil(i) + .2, M['stone'])
     # The corner wall onto the side street: windows upstairs; the company's name painted on it.
-    hs = [(y, y + 1.4, fl(i) + .8, fl(i) + 2.6) for i in (1, 2) for y in (2.0, 6.0, 10.0)]
+    hs = [(y, y + 1.4, fl(i) + .8, fl(i) + 2.6) for i in (1, 2) for y in (1.2, 3.4)]
     wall(B, 'x', -.3, .3, -.3, D, z1, TOP, hs, M['plaster'])
     wall(B, 'x', -.3, .3, -.3, D, 0, z1, [], M['stone'])
     for (a, b, c0, c1) in hs:
@@ -487,12 +495,22 @@ def building():
     for i in range(3):
         B.box(0, W - .3, D - .5, D - .3, fl(i), ceil(i), M['wall'])
     B.box(5.8, 6.0, 0, D - .5, 0, GF, M['wall'])
+    # The rooms' own walls: the back walls, the agent's office's partitions, the shop's wall to the stairs.
+    for i in (1, 2):
+        B.box(0, W - .3, BACK, BACK + .15, fl(i), ceil(i), M['wall'])
+        for x in ROOM: B.box(x - .05, x + .05, .3, BACK, fl(i), ceil(i), M['wall'])
+    B.box(0, SHOP[1] + .15, SHOP_BACK, SHOP_BACK + .15, 0, GF, M['wall'])
+    B.box(SHOP[1], SHOP[1] + .15, 5.0, SHOP_BACK, 0, GF, M['wall'])
     B.done()
     # The four places where the agents work.
-    ZONE['finanzas'] = room('accounts', 0, W - .3, 0, D - .5, fl(2), ceil(2), M['floor_oak'], power=200)
-    ZONE['secretaria'] = room('service', 0, W - .3, 0, D - .5, fl(1), ceil(1), M['floor_oak'], power=200)
-    ZONE['redes'] = room('shop', 6.0, W - .3, 0, D - .5, 0, GF, M['tile'], power=240)
-    ZONE['base'] = room('warehouse', 0, 5.8, 0, D - .5, 0, GF, M['concrete'], power=240, color='#eef2ff')
+    ZONE['finanzas'] = room('accounts', *ROOM, 0, BACK, fl(2), ceil(2), M['floor_oak'], power=260)
+    ZONE['secretaria'] = room('service', *ROOM, 0, BACK, fl(1), ceil(1), M['floor_oak'], power=260)
+    ZONE['redes'] = room('shop', *SHOP, 0, SHOP_BACK, 0, GF, M['tile'], power=240)
+    ZONE['base'] = room('warehouse', 0, 5.8, 0, SHOP_BACK, 0, GF, M['concrete'], power=240, color='#eef2ff')
+    # The rooms beside the agents' offices: lit by day, then left with a night light (page order n of the floor's agent).
+    for i, n in ((2, 0), (1, 1)):
+        for k, (a, b) in enumerate(((0, ROOM[0] - .05), (ROOM[1] + .05, W - .3))):
+            NEXT.append((n, room(f'next{i}{k}', a, b, 0, BACK, fl(i), ceil(i), M['floor_oak'], power=200)))
     for g in STORY:
         ZONE[g]['lights'].append(key_light(g))
         ghost_at(g, *GPOS[g][:2], GPOS[g][2] + .5)
@@ -571,13 +589,6 @@ def things(x, y, z, seed, rot=0.):
     if rng.random() < .5: prop('standing_picture_frame_01', x + .5, y + .1, z, rot=rot + math.pi + .3)
     else: prop('stationery_supplies', x + .5, y + .05, z, rot=rng.uniform(0, 3), s=.8)
 
-def panelling(B, z, zc, door=(13.3, 14.5)):
-    """Wood panelling on the lower part of an office floor's back wall, with a rail on top; plaster above."""
-    zt = z + 1.15
-    wall(B, 'y', BACK - .03, .03, 0, W - .3, z, zt, [(door[0], door[1], z, zt)], M['panel'])
-    for (a, b_) in ((0, door[0]), (door[1], W - .3)):
-        B.box(a, b_, BACK - .06, BACK - .03, zt - .02, zt + .05, M['skirting'])
-
 def cork_board(x, z, seed):
     """A planning board on the back wall: a week of meetings as coloured cards."""
     B = Batch(f'cork{seed}', c='story')
@@ -599,139 +610,273 @@ def bookcase(x, z):
         prop('decorative_book_set_01', x + .66 - .1 * (k % 2), BACK - .33, z + h, rot=math.pi, s=.54)
     prop('planter_pot_clay', x + .3, BACK - .33, z + .67, s=1.1)
 
-def dress():
-    """What makes the rooms read as real ones, each as its agent's place: walls that end in wood panelling,
-    desks people use, Contabilidad's files, Administración's meeting table and planning board, the shop's
-    till and full shelves, the warehouse's pallets."""
-    B = Batch('dress', c='story')
-    for i in (1, 2):
-        z, zc = fl(i), ceil(i)
-        lk = look('books' if i == 2 else 'admin')
-        wm = {'a': M['wall'], 'b': M['white_wall'], 'c': M['green_wall']}[lk]
-        wall(B, 'y', BACK, .15, 0, W - .3, z, zc, [(13.4, 14.4, z, z + 2.15)], wm)
-        if lk != 'b': panelling(B, z, zc)
-        floor = bpy.data.objects['accounts.floor' if i == 2 else 'service.floor']
-        floor.data.materials[0] = {'a': M['floor_oak'], 'b': M['polished'], 'c': M['dark_oak']}[lk]
-        room_light('accounts' if i == 2 else 'service', {'a': '#ffe7c9', 'b': '#fff4e8', 'c': '#ffdcb0'}[lk])
-        B.box(13.42, 14.38, BACK + .05, BACK + .1, z, z + 2.13, M['door_wood'])
-        for (a, b) in ((13.3, 13.4), (14.4, 14.5)): B.box(a, b, BACK - .06, BACK - .03, z, z + 2.25, M['skirting'])
-        B.box(13.3, 14.5, BACK - .06, BACK - .03, z + 2.15, z + 2.25, M['skirting'])
-        B.box(13.55, 13.7, BACK - .09, BACK + .05, z + 1.02, z + 1.06, M['brass'])
-        for (a, b) in ((0, 13.3), (14.5, W - .3)): B.box(a, b, BACK - .05, BACK - .03, z, z + .1, M['skirting'])
-        for x in (.005, W - .305):
-            plane(f'lining{i}{x}', [(x, 0, z), (x, BACK, z), (x, BACK, zc), (x, 0, zc)], wm, c='story')
-        B.box(0, .02, .3, BACK, z, z + .09, M['skirting']); B.box(W - .32, W - .3, .3, BACK, z, z + .09, M['skirting'])
+def office_shell(B, i, lk):
+    """The agent's office on floor i: its walls in the look's finish, a closed door at the back, panelling in
+    the wooden looks, skirting all round."""
+    z, zc = fl(i), ceil(i)
+    x0, x1 = ROOM
+    wm = {'a': M['wall'], 'b': M['white_wall'], 'c': M['green_wall']}[lk]
+    plane(f'back{i}', [(x0, BACK - .005, z), (x1, BACK - .005, z), (x1, BACK - .005, zc), (x0, BACK - .005, zc)], wm, c='story')
+    for x in (x0 + .055, x1 - .055):
+        plane(f'lining{i}{x}', [(x, .3, z), (x, BACK, z), (x, BACK, zc), (x, .3, zc)], wm, c='story')
+    if lk != 'b':   # wainscot to 1.15 m with a rail
+        zt = z + 1.15
+        B.box(x0 + .05, x1 - .05, BACK - .035, BACK - .005, z, zt, M['panel'])
+        B.box(x0 + .05, x1 - .05, BACK - .06, BACK - .035, zt - .02, zt + .05, M['skirting'])
+    d0, d1 = DOOR
+    B.box(d0, d1, BACK - .07, BACK - .04, z, z + 2.1, M['door_wood'])
+    for (a, b) in ((d0 - .1, d0), (d1, d1 + .1)): B.box(a, b, BACK - .08, BACK - .03, z, z + 2.2, M['skirting'])
+    B.box(d0 - .1, d1 + .1, BACK - .08, BACK - .03, z + 2.1, z + 2.2, M['skirting'])
+    B.box(d1 - .18, d1 - .06, BACK - .11, BACK - .07, z + 1.02, z + 1.05, M['brass'])
+    B.box(x0 + .05, x1 - .05, BACK - .04, BACK - .02, z, z + .1, M['skirting'])
+    for x in (x0 + .05, x1 - .07): B.box(x, x + .02, .3, BACK, z, z + .1, M['skirting'])
+    floor = bpy.data.objects['accounts.floor' if i == 2 else 'service.floor']
+    floor.data.materials[0] = {'a': M['floor_oak'], 'b': M['floor_oak'], 'c': M['dark_oak']}[lk]
+    room_light('accounts' if i == 2 else 'service', {'a': '#ffe7c9', 'b': '#fff4e8', 'c': '#ffdcb0'}[lk])
 
-    # Contabilidad, second floor: the books. Its desk with a second screen, a lamp and the month's papers;
-    # files along the back, a bookcase, a coffee corner, pictures and a clock on the panelling.
-    z = fl(2)
+def books(B, lk):
+    """Contabilidad, second floor. a: a traditional gestoría (oak, bookcase, filing cabinet, rug). b: a bright
+    modern office (white desk, two screens, a low sideboard, plants, a pendant). c: a green study (dark wood,
+    leather lounge chair, bookcase, pictures, a brass lamp)."""
+    z = fl(2); dz = z + .76
     gx, gy, _ = GPOS['finanzas']
-    monitor(gx - .78, gy - .85, z + .76, rot=.45)
-    desk_lamp(gx + .85, gy - .7, z + .76, rot=math.pi - .4)
-    cyl('mug.books', gx + .5, gy - .62, z + .76, z + .855, .04, M['mug'], c='story')
-    for k in range(3): prop('binder_notebook', gx + .25, gy - .75, z + .76 + k * .022, rot=.4 + k * .15)
-    prop('vintage_stapler', gx + .58, gy - 1.2, z + .76, rot=.3)
-    prop('modern_arm_chair_01', gx + 1.05, gy + .35, z, rot=math.pi + .6)
-    for (px, py) in ((6.6, 6.8), (3.0, 2.0)):
-        monitor(px, py - .05, z + .76, rot=math.pi)
-        desk_lamp(px - .8, py + .05, z + .76, rot=math.pi)
-        things(px + .05, py + .05, z + .76, int(px * 10))
-    bookcase(5.4, z)
-    for k in range(4):   # the year's files on top of the cabinets
-        for j in range(5):
-            box(f'file{k}{j}', 8.62 + k * 1.2 + j * .1, 8.7 + k * 1.2 + j * .1, BACK - .55, BACK - .2, z + 1.12, z + 1.44, M['files'][(k + j) % 3], c='story')
-    prop('CoffeeCart_01', 16.3, BACK - .62, z, rot=math.pi, s=.9)
-    prop('hanging_picture_frame_01', 2.6, BACK - .04, z + 1.6)
-    prop('hanging_picture_frame_03', 16.0, BACK - .04, z + 1.95)
-    prop('wall_clock', 12.0, BACK - .04, z + 1.9)
-    prop('mid_century_lounge_chair', 1.5, 4.2, z, rot=math.pi * .8)
-    prop('planter_pot_clay', 7.6, BACK - .4, z, s=1.6)
+    desk(gx, gy - .95, z, 2.0, .85, top=M['white'] if lk == 'b' else M['oak'])
+    monitor(gx - .78, gy - .85, dz, rot=.45)
+    cyl('mug.books', gx + .5, gy - .62, dz, dz + .095, .04, M['white'] if lk == 'b' else M['mug'], c='story')
+    if lk == 'b':
+        monitor(gx + .78, gy - .85, dz, rot=-.45)
+        prop('office_notepads', gx + .15, gy - 1.1, dz, rot=.2, s=.5)
+        prop('modern_arm_chair_01', gx + .2, gy + .55, z, rot=math.pi + .3)
+        prop('modern_wooden_cabinet', 11.9, BACK - .36, z, rot=math.pi)
+        prop('potted_plant_04', 11.0, BACK - .33, z + .68, s=1.0)
+        for k in range(4): prop('binder_notebook', 12.3 + k * .07, BACK - .3, z + .68, rot=math.pi / 2 + .05 * k)
+        prop('standing_picture_frame_01', 12.9, BACK - .3, z + .68, rot=math.pi + .2)
+        prop('hanging_picture_frame_02', 11.9, BACK - .02, z + 1.7)
+        prop('potted_plant_01', 13.0, .9, z, s=1.3)
+        prop('modern_ceiling_lamp_01', gx, gy - .95, ceil(2) - 1.17)
+        return
+    desk_lamp(gx + .85, gy - .7, dz, rot=math.pi - .4)
+    for k in range(3): prop('binder_notebook', gx + .25, gy - .75, dz + k * .022, rot=.4 + k * .15)
+    bookcase(11.0, z)
+    B.box(9.8, 12.8, .9, 3.9, z + .006, z + .018, M['rug'])
+    if lk == 'a':
+        prop('vintage_stapler', gx + .58, gy - 1.2, dz, rot=.3)
+        prop('modern_arm_chair_01', gx + 1.0, gy + .4, z, rot=math.pi + .6)
+        prop('drawer_cabinet', 12.75, BACK - .3, z, rot=math.pi)
+        prop('wall_clock', 12.75, BACK - .02, z + 2.4)
+        prop('hanging_picture_frame_01', 13.44, 2.8, z + 1.5, rot=-math.pi / 2)
+        prop('potted_plant_02', 13.0, .9, z, s=1.2)
+        prop('hanging_picture_frame_03', 9.16, 2.6, z + 1.6, rot=math.pi / 2)
+    else:
+        prop('stationery_supplies', gx + .6, gy - 1.15, dz, rot=2.6)
+        prop('mid_century_lounge_chair', 12.75, 3.9, z, rot=math.pi * .8)
+        prop('planter_pot_clay', 13.15, BACK - .4, z, s=1.5)
+        prop('hanging_picture_frame_01', 12.5, BACK - .02, z + 1.55)
+        prop('hanging_picture_frame_03', 13.44, 2.6, z + 1.6, rot=-math.pi / 2)
+        prop('wall_clock', 9.16, 2.8, z + 2.2, rot=math.pi / 2)
 
-    # Administración, first floor: the mail and the diary. Its desk with the post and a phone; a meeting
-    # table with chairs on the rug, a screen for calls and a board with the week's meetings.
-    z = fl(1)
+def admin(B, lk):
+    """Administración, first floor: the mail and the diary. a: wood, a small meeting table for four and the
+    week's planning board. b: modern, white, a sofa corner and a screen for calls. c: a classic secretary's
+    office, a sideboard with tea and a wall planner, a lounge chair."""
+    z = fl(1); dz = z + .76
     gx, gy, _ = GPOS['secretaria']
-    monitor(gx - .8, gy - .85, z + .76, rot=.45)
-    box('phone.base', gx + .2, gx + .42, gy - .8, gy - .62, z + .76, z + .8, M['black'], c='story', bevel=.008)
-    box('phone.hand', gx + .22, gx + .4, gy - .79, gy - .74, z + .8, z + .83, M['black'], c='story', bevel=.01)
+    desk(gx, gy - .95, z, 2.0, .85, top=M['white'] if lk == 'b' else M['oak'])
+    monitor(gx - .8, gy - .85, dz, rot=.45)
+    box('phone.base', gx + .2, gx + .42, gy - .8, gy - .62, dz, dz + .04, M['black'], c='story', bevel=.008)
+    box('phone.hand', gx + .22, gx + .4, gy - .79, gy - .74, dz + .04, dz + .07, M['black'], c='story', bevel=.01)
     for k in range(4):   # the post, opened
         e = box(f'letter{k}', -.11, .11, -.055, .055, k * .004, k * .004 + .002, M['paper'] if k % 2 else M['envelope'], c='story')
-        e.location = (gx + .62, gy - 1.2, z + .76); e.rotation_euler.z = -.3 + k * .22
-    prop('binder_notebook', gx - .1, gy - .62, z + .76, rot=-.1)
-    desk((14.9), 6.2, z, 2.6, 1.1)
-    for k, (cx, cy, r) in enumerate([(14.2, 5.45, 0), (15.6, 5.45, 0), (14.2, 6.95, math.pi), (15.6, 6.95, math.pi), (13.35, 6.2, -math.pi / 2), (16.45, 6.2, math.pi / 2)]):
-        prop('dining_chair_02', cx, cy, z, rot=r)
-    for k, (nx, ny) in enumerate([(14.3, 6.0), (15.5, 6.4)]):
-        prop('office_notepads', nx, ny, z + .76, rot=.3 * k, s=.5)
-    prop('tea_set_01', 15.0, 6.25, z + .76, rot=.2, s=.7)
-    box('call.screen', 15.2, 16.8, BACK - .1, BACK - .05, z + 1.15, z + 2.05, M['black'], c='story', bevel=.01)
-    box('call.face', 15.24, 16.76, BACK - .105, BACK - .1, z + 1.19, z + 2.01, M['ui_dim'], c='story')
-    cork_board(11.4, z + 1.25, 7)
-    bookcase(8.7, z)
-    prop('modern_wooden_cabinet', 11.4, BACK - .33, z, rot=math.pi)
-    prop('planter_pot_clay', 12.3, BACK - .33, z + .68, s=1.2)
-    prop('hanging_picture_frame_03', 3.6, BACK - .04, z + 1.6)
-    prop('wall_clock', 12.0, BACK - .04, z + 2.45)
-    B.box(13.0, 16.8, 4.6, 7.8, z + .006, z + .018, M['rug'])
-    for (px, py) in ((4.0, 2.0), (6.8, 7.2)):
-        monitor(px, py - .05 if py < 5 else py + .05, z + .76, rot=math.pi if py < 5 else 0)
-        desk_lamp(px - .8, py, z + .76, rot=math.pi if py < 5 else 0)
-        things(px + .05, py, z + .76, int(px * 10) + 1)
+        e.location = (gx + .62, gy - 1.2, dz); e.rotation_euler.z = -.3 + k * .22
+    prop('binder_notebook', gx - .1, gy - .62, dz, rot=-.1)
+    if lk == 'a':
+        prop('wooden_table_02', 12.55, 4.15, z)
+        for (cx, cy, r) in ((12.2, 3.55, 0), (12.9, 3.55, 0), (12.55, 4.75, math.pi)):
+            prop('dining_chair_02', cx, cy, z, rot=r)
+        prop('tea_set_01', 12.55, 4.15, z + .8, rot=.2, s=.5)
+        prop('office_notepads', 12.25, 4.0, z + .8, rot=.3, s=.45)
+        cork_board(11.05, z + 1.25, 7)
+        prop('wall_clock', 12.9, BACK - .02, z + 2.4)
+        prop('potted_plant_01', 13.05, .9, z, s=1.2)
+        prop('hanging_picture_frame_01', 9.16, 2.6, z + 1.5, rot=math.pi / 2)
+        B.box(11.6, 13.4, 3.1, 5.1, z + .006, z + .018, M['rug'])
+    elif lk == 'b':
+        prop('sofa_02', 12.6, BACK - .55, z, rot=math.pi)
+        prop('modern_coffee_table_02', 12.6, 3.75, z, s=.6)
+        prop('office_notepads', 12.5, 3.75, z + .23, rot=.4, s=.45)
+        box('call.screen', 10.45, 11.75, BACK - .1, BACK - .05, z + 1.2, z + 1.94, M['black'], c='story', bevel=.01)
+        box('call.face', 10.49, 11.71, BACK - .105, BACK - .1, z + 1.24, z + 1.9, M['ui_dim'], c='story')
+        prop('potted_plant_01', 13.05, .9, z, s=1.3)
+        prop('potted_plant_02', 11.25, BACK - .4, z, s=1.0)
+        prop('modern_ceiling_lamp_01', gx, gy - .95, ceil(1) - 1.17)
+    else:
+        prop('modern_wooden_cabinet', 11.95, BACK - .36, z, rot=math.pi)
+        prop('tea_set_01', 12.6, BACK - .4, z + .68, rot=math.pi + .2, s=.6)
+        for k in range(3): prop('binder_notebook', 11.2 + k * .08, BACK - .32, z + .68, rot=math.pi / 2)
+        cork_board(11.95, z + 1.2, 11)
+        prop('mid_century_lounge_chair', 12.85, 3.2, z, rot=math.pi * .75)
+        prop('hanging_picture_frame_03', 13.44, 2.0, z + 1.6, rot=-math.pi / 2)
+        prop('wall_clock', 9.16, 2.8, z + 2.2, rot=math.pi / 2)
+        B.box(9.8, 12.8, .9, 3.9, z + .006, z + .018, M['rug'])
 
-    # The shop, Marketing: a brick back wall, two pendant lamps over the table, the till on the counter,
-    # a chalkboard with the offer Marketing is preparing, crates of fruit by the window.
-    sm = {'a': M['brick'], 'b': M['tiles'], 'c': M['planks']}[look('shop')]
-    plane('shop.back', [(6.0, D - .51, 0), (W - .3, D - .51, 0), (W - .3, D - .51, GF), (6.0, D - .51, GF)], sm, c='story')
-    if look('shop') != 'a':
-        plane('shop.side', [(6.01, .3, 0), (6.01, D - .5, 0), (6.01, D - .5, GF), (6.01, .3, GF)], sm, c='story')
-        bpy.data.objects['shop.floor'].data.materials[0] = {'b': M['terracotta'], 'c': M['polished']}[look('shop')]
-        room_light('shop', {'b': '#ffe2bd', 'c': '#fff6ec'}[look('shop')])
-    gx, gy, _ = GPOS['redes']
+def shop(B, lk):
+    """The shop, Marketing. a: a brick-walled grocer with wooden shelves and crates of fruit. b: a traditional
+    ultramarinos, white tiles and terracotta, wooden shelves on two walls, fruit in baskets, brass pendants.
+    c: a modern shop, steel gondolas, white planks, a polished floor."""
+    x0, x1 = SHOP
+    sm = {'a': M['brick'], 'b': M['tiles'], 'c': M['planks']}[lk]
+    plane('shop.back', [(x0, SHOP_BACK - .005, 0), (x1, SHOP_BACK - .005, 0), (x1, SHOP_BACK - .005, GF), (x0, SHOP_BACK - .005, GF)], sm, c='story')
+    if lk != 'a':
+        plane('shop.side', [(x0 + .01, .3, 0), (x0 + .01, SHOP_BACK, 0), (x0 + .01, SHOP_BACK, GF), (x0 + .01, .3, GF)], sm, c='story')
+        bpy.data.objects['shop.floor'].data.materials[0] = {'b': M['terracotta'], 'c': M['polished']}[lk]
+        room_light('shop', {'b': '#ffe2bd', 'c': '#fff6ec'}[lk])
+    gx, gy, z = GPOS['redes']
+    # Marketing's table at the window: tins ready for a photo, the camera.
+    desk(gx, gy - .95, z, 2.2, .9, top=M['white'])
+    prop('long_life_food', gx + .05, gy - 1.08, z + .76, rot=.12, s=1.1)
+    prop('russian_food_cans_01', gx + .62, gy - 1.0, z + .76, rot=-.3, s=1.5)
+    prop('Camera_01', gx - .8, gy - 1.1, z + .76, rot=.9, s=1.1)
+    # The chalkboard with the offer Marketing is preparing.
+    prop('standing_chalkboard_01', 14.1, 1.0, 0, rot=0)
+    for word, zt, size in (('-20 %', 1.13, .2), ('CONSERVAS', .9, .1)):   # chalked on its slanted face
+        t = text(word, 14.1, 1.0 - .38 * (1 - zt / 1.51) - .03, zt, size, M['chalk'], depth=.002)
+        t.rotation_euler.x = math.pi / 2 - math.atan(.38 / 1.51)
+    # The counter at the back right, the till on it; shelves behind.
+    counter(13.6, 5.5, 0)
+    prop('CashRegister_01', 14.4, 5.45, .94, rot=math.pi * .85, s=.8)
+    prop('wicker_basket_01', 12.6, 5.35, .94)
+    for k in range(6): prop('lemon', 12.52 + (k % 3) * .07, 5.3 + (k // 3) * .07, 1.0)
+    fruit = [(7.0, 'food_apple_01'), (7.6, 'lemon'), (8.2, 'yellow_onion')]
+    if lk == 'c':   # steel gondolas, crates of fruit on a white stand, modern lamps
+        for sx in (6.9, 8.0, 9.1, 10.2): shelf_row(sx, SHOP_BACK - .3, 0)
+        for (sx, sy) in ((7.6, 3.6), (7.6, 4.6)): shelf_row(sx, sy, 0)
+        for k, (fx, f) in enumerate(fruit):
+            box(f'stand{k}', fx - .28, fx + .28, .72, 1.22, 0, .45, M['white'], c='story')
+            prop('plastic_crate_02', fx, .97, .45)
+            heap(f, fx, .97, .6, k, .19, .14)
+        for px in (8.0, 13.6): prop('modern_ceiling_lamp_01', px, 4.5, GF - 1.17)
+        return
+    # The wooden shelves along the back, full of tins; wine on the top.
+    for sx in (6.75, 7.85, 8.95, 10.05, 11.15, 12.85, 13.95, 15.0):
+        wooden_shelf(sx, SHOP_BACK - .2, math.pi)
+    for k, (fx, f) in enumerate(fruit):
+        if lk == 'a':   # plastic crates on wooden stands
+            box(f'stand{k}', fx - .27, fx + .27, .75, 1.2, 0, .45, M['oak'], c='story')
+            prop('plastic_crate_02', fx, .97, .45)
+            heap(f, fx, .97, .6, k, .19, .14)
+        else:           # baskets on old wooden crates
+            prop('wooden_crate_02', fx, .97, 0, rot=math.pi / 2, s=.9)
+            prop('wooden_crate_02', fx, .97, .4, rot=math.pi / 2 + .05, s=.9)
+            heap(f, fx, .97, .8, k, .17, .3)
+    if lk == 'b':
+        for sy in (1.9, 3.0, 4.1, 5.2): wooden_shelf(x0 + .2, sy, -math.pi / 2)
+        for dx in (-.7, .7):
+            prop('hanging_industrial_lamp', 13.6 + dx, 5.5, GF - .01)
+    else:
+        for sy in (3.4, 4.5):   # a gondola of tins in the middle
+            shelf_row(7.6, sy, 0)
+    prop('hanging_picture_frame_02', 9.0, SHOP_BACK - .02, 2.6)
     for dx in (-.65, .65):
         prop('hanging_industrial_lamp', gx + dx, gy - .95, GF - .01)
         ld = bpy.data.lights.new(f'pendant{dx}', 'POINT'); ld.color = hexc('#ffd6a0'); ld.shadow_soft_size = .12
         lo = bpy.data.objects.new(ld.name, ld); lo.location = (gx + dx, gy - .95, GF - 1.45)
         coll('story').objects.link(lo); ZONE['redes']['lights'].append((ld, 40.))
-    prop('CashRegister_01', 14.6, 10.55, .94, rot=math.pi * .85, s=.8)
-    prop('wicker_basket_01', 15.9, 10.45, .94)
-    for k in range(6): prop('lemon', 15.82 + (k % 3) * .07, 10.4 + (k // 3) * .07, 1.0)
-    prop('standing_chalkboard_01', 14.1, 1.0, 0, rot=0)
-    for word, zt, size in (('-20 %', 1.13, .2), ('CONSERVAS', .9, .1)):   # chalked on its slanted face
-        t = text(word, 14.1, 1.0 - .38 * (1 - zt / 1.51) - .03, zt, size, M['chalk'], depth=.002)
-        t.rotation_euler.x = math.pi / 2 - math.atan(.38 / 1.51)
-    for k, (fx, fruit) in enumerate([(7.3, 'food_apple_01'), (7.9, 'lemon'), (8.5, 'yellow_onion')]):
-        box(f'stand{k}', fx - .27, fx + .27, .75, 1.2, 0, .45, M['oak'], c='story')
-        prop('plastic_crate_02', fx, .97, .45, s=1.0)
-        rng = random.Random(k)
-        for j in range(26):   # heaped to the crate's rim
-            prop(fruit, fx + rng.uniform(-.19, .19), .97 + rng.uniform(-.14, .14), .6 + rng.uniform(0, .1), rot=rng.uniform(0, 6))
-    for sx in (7.0, 9.6, 12.2, 14.8):
-        prop('wine_bottles_01', sx - .3, D - 1.02, 1.62, rot=math.pi, s=.9)
-    prop('hanging_picture_frame_02', 9.0, D - .54, 2.6)
 
-    # The warehouse, Compras: concrete block walls, fluorescent tubes, pallets of boxes to count, a ladder.
-    wh = {'a': M['block'], 'b': M['white_wall'], 'c': M['brick_old']}[look('stock')]
-    plane('wh.back', [(.3, D - .51, 0), (5.8, D - .51, 0), (5.8, D - .51, GF), (.3, D - .51, GF)], wh, c='story')
-    plane('wh.side', [(.31, .3, 0), (.31, D - .5, 0), (.31, D - .5, GF), (.31, .3, GF)], wh, c='story')
-    plane('wh.part', [(5.79, .3, 0), (5.79, D - .5, 0), (5.79, D - .5, GF), (5.79, .3, GF)], wh, c='story')
-    if look('stock') == 'b':   # a clean hall: a grey resin floor with yellow lanes
+def heap(fruit, x, y, z, seed, rx, ry, n=26):
+    """Fruit heaped in a crate or basket."""
+    rng = random.Random(seed)
+    for j in range(n):
+        prop(fruit, x + rng.uniform(-rx, rx), y + rng.uniform(-ry, ry), z + rng.uniform(0, .1), rot=rng.uniform(0, 6))
+
+def wooden_shelf(x, y, rot):
+    """A wooden display shelf, four levels of tins and jars, wine on top."""
+    prop('wooden_display_shelves_01', x, y, 0, rot=rot)
+    c, s = math.cos(rot), math.sin(rot)
+    for lv in (.02, .42, .82, 1.22):
+        for k in range(4):
+            u = -.39 + k * .26
+            tin = (k + int(lv * 10)) % 2
+            prop('long_life_food' if tin else 'russian_food_cans_01', x - u * c, y - u * s, lv, rot=rot + (k - 1.5) * .1, s=.8 if tin else 1.2)
+    prop('wine_bottles_01', x, y, 1.56, rot=rot, s=.8)
+
+def stock(B, lk):
+    """The warehouse, Compras. a: concrete block, steel shelving, pallets of boxes. b: a clean hall, white walls,
+    a resin floor with yellow lanes, tidy narrow racks. c: an old storeroom, brick and wood, crates and baskets."""
+    x0, x1 = 0.3, 5.8
+    wh = {'a': M['block'], 'b': M['white_wall'], 'c': M['brick_old']}[lk]
+    plane('wh.back', [(x0, SHOP_BACK - .005, 0), (x1, SHOP_BACK - .005, 0), (x1, SHOP_BACK - .005, GF), (x0, SHOP_BACK - .005, GF)], wh, c='story')
+    plane('wh.side', [(x0 + .01, .3, 0), (x0 + .01, SHOP_BACK, 0), (x0 + .01, SHOP_BACK, GF), (x0 + .01, .3, GF)], wh, c='story')
+    plane('wh.part', [(x1 - .01, .3, 0), (x1 - .01, SHOP_BACK, 0), (x1 - .01, SHOP_BACK, GF), (x1 - .01, .3, GF)], wh, c='story')
+    gx, gy, z = GPOS['base']
+    if lk == 'b':
         bpy.data.objects['warehouse.floor'].data.materials[0] = M['epoxy']
-        for lx in (.9, 5.2): B.box(lx - .05, lx + .05, .4, D - .6, .006, .012, M['lane'])
+        for lx in (1.0, 5.0): B.box(lx - .05, lx + .05, .4, SHOP_BACK - .8, .006, .012, M['lane'])
         room_light('warehouse', '#f4f7ff')
-    if look('stock') == 'c':
+        for k in range(8):   # narrow racks along the back, the same boxes on every level
+            sx = .75 + k * .62
+            prop('steel_frame_shelves_02', sx, SHOP_BACK - .3, 0)
+            for lvl in (.05, .56, 1.07, 1.58):
+                prop('cardboard_box_01', sx, SHOP_BACK - .3, lvl + .02, rot=math.pi / 2, s=.62)
+        pallet(B, 4.6, 4.6)
+        for lv in range(2):
+            for i in range(3):
+                for j in range(2):
+                    prop('cardboard_box_01', 4.6 - .38 + i * .38, 4.4 + j * .4, .145 + lv * .35, rot=math.pi / 2, s=.95)
+        prop('hand_truck', gx - 1.25, gy - .3, z, rot=.5)
+        for y in (2.0, 5.0): prop('mounted_fluorescent_lights', 2.9, y, GF - .01)
+        return
+    if lk == 'c':
         bpy.data.objects['warehouse.floor'].data.materials[0] = M['old_wood']
         room_light('warehouse', '#ffd9a8')
-    for y in (3.5, 7.5, 11.5):
-        prop('mounted_fluorescent_lights', 2.9, y, GF - .01)
-    prop('steel_frame_shelves_02', 5.4, 3.6, 0, rot=-math.pi / 2)
-    for (px, py, n) in ((1.3, 4.6, 3), (4.4, 4.9, 2)):
+        for sx in (1.0, 2.15, 3.3, 4.45): wooden_shelf(sx, SHOP_BACK - .2, math.pi)
+        for (cx, cy, n, r) in ((1.1, 4.2, 3, .1), (4.7, 4.4, 2, -.15), (1.2, 2.2, 2, .3)):
+            for k in range(n): prop('wooden_crate_02', cx, cy, k * .44, rot=r + .04 * k)
+        for k in range(3): prop('wicker_basket_02', 4.4 + k * .35, 2.0, 0, rot=k)
+        prop('wooden_ladder', 5.4, 5.6, 0, rot=-math.pi / 2 + .2)
+        for y in (2.5, 5.0): prop('hanging_industrial_lamp', 2.9, y, GF - .01)
+        return
+    for sx in (1.0, 2.15, 3.3, 4.45): shelf_row(sx, SHOP_BACK - .3, 0)
+    for (px, py, n) in ((1.2, 4.6, 3), (4.5, 4.7, 2)):
         pallet(B, px, py)
         for lv in range(n):
             for i in range(3):
                 for j in range(2):
                     prop('cardboard_box_01', px - .38 + i * .38, py - .2 + j * .4, .145 + lv * .35, rot=math.pi / 2, s=.95)
-    prop('wooden_ladder', 5.0, 7.6, 0, rot=-math.pi / 2 + .2)
-    for k in range(4): prop('plastic_crate_02', 1.0, 3.2, k * .25, rot=.05 * k)
+    prop('hand_truck', gx - 1.25, gy - .3, z, rot=.5)
+    for (bx, by, bz, r) in [(0, 0, 0, .1), (.45, .05, 0, -.1), (.2, 0, .34, .25)]:
+        prop('cardboard_box_01', gx + 1.0 + bx, gy - .9 + by, z + bz, rot=r)
+    for k in range(4): prop('plastic_crate_02', .9, 2.4, k * .25, rot=.05 * k)
+    prop('wooden_ladder', 5.4, 5.8, 0, rot=-math.pi / 2 + .2)
+    for y in (2.0, 5.0): prop('mounted_fluorescent_lights', 2.9, y, GF - .01)
+
+def next_rooms():
+    """The rooms beside each agent's office, seen through the other windows: desks on the left, a meeting
+    room (second floor) and a waiting room (first floor) on the right."""
+    for i in (1, 2):
+        z = fl(i); dz = z + .76
+        for (px, py) in ((2.5, 2.2), (6.5, 2.2)):
+            desk(px, py, z, 2.0, .85)
+            prop('modern_arm_chair_01', px, py + .9, z, rot=math.pi)
+            monitor(px, py - .05, dz, rot=math.pi)
+            desk_lamp(px - .8, py + .05, dz, rot=math.pi)
+            things(px + .05, py + .05, dz, int(px * 10) + i)
+            prop('modern_ceiling_lamp_01', px, py, ceil(i) - 1.17)
+        bookcase(4.5, z)
+        prop('potted_plant_02', 8.6, .9, z, s=1.3)
+        if i == 2:
+            desk(15.6, 2.8, z, 2.4, 1.0)
+            for (cx, cy, r) in ((15.0, 2.0, 0), (16.2, 2.0, 0), (15.0, 3.6, math.pi), (16.2, 3.6, math.pi)):
+                prop('dining_chair_02', cx, cy, z, rot=r)
+        else:
+            prop('sofa_02', 15.6, BACK - .55, z, rot=math.pi)
+            prop('modern_coffee_table_02', 15.6, 3.6, z, s=.6)
+            prop('potted_plant_01', 17.1, .9, z, s=1.3)
+
+def dress():
+    B = Batch('dress', c='story')
+    office_shell(B, 2, look('books')); office_shell(B, 1, look('admin'))
+    books(B, look('books')); admin(B, look('admin')); shop(B, look('shop')); stock(B, look('stock'))
+    next_rooms()
     B.done()
 
 def room_light(name, color):
@@ -756,62 +901,6 @@ def clipboard_for(name):
         ln.parent = o
     SPOT[name] = Vector((.36, -.2, .42))
 
-def furnish():
-    # Second floor, Contabilidad: an oak desk by the window, files and a laptop; desks and cabinets behind.
-    gx, gy, z = GPOS['finanzas']
-    desk(gx, gy - .95, z, 2.0, .85)
-    laptop(gx - .35, gy - 1.05, z + .76, rot=math.pi)
-    prop('office_notepads', gx + .55, gy - 1.05, z + .76, rot=.3, s=.55)
-    prop('stationery_supplies', gx + .82, gy - .75, z + .76, rot=2.6)
-    prop('potted_plant_04', gx - .85, gy - .7, z + .76, s=1.1)
-    desk(6.6, 6.8, z, 2.0, .85); prop('modern_arm_chair_01', 6.6, 7.6, z, rot=math.pi)
-    desk(3.0, 2.0, z, 2.0, .85); prop('modern_arm_chair_01', 3.0, 2.9, z, rot=math.pi)
-    for k in range(4): prop('drawer_cabinet', 9.0 + k * 1.2, BACK - .3, z, rot=math.pi)
-    prop('potted_plant_02', 16.6, 1.4, z, s=1.3)
-    for px, py in ((6.6, 6.8), (3.0, 2.0)):
-        prop('modern_ceiling_lamp_01', px, py, ceil(2) - .95)
-    # First floor, Administración: a desk at the window and two more desks (the meeting table is in dress).
-    gx, gy, z = GPOS['secretaria']
-    desk(gx, gy - .95, z, 2.0, .85, top=M['white'])
-    laptop(gx - .3, gy - 1.0, z + .76, rot=math.pi)
-    prop('potted_plant_04', gx + .8, gy - .8, z + .76, s=1.0)
-    desk(4.0, 2.0, z, 2.0, .85); prop('modern_arm_chair_01', 4.0, 2.9, z, rot=math.pi)
-    desk(6.8, 7.2, z, 2.0, .85); prop('modern_arm_chair_01', 6.8, 6.4, z, rot=0)
-    prop('potted_plant_01', 1.0, 1.2, z, s=1.3); prop('potted_plant_02', 16.8, 1.4, z, s=1.4)
-    prop('modern_ceiling_lamp_01', 4.0, 2.0, ceil(1) - .95)
-    # The shop, Marketing: a white table at the window with tins ready for a photo, a softbox, shelves
-    # full of goods along the walls, a gondola and the counter at the back.
-    gx, gy, z = GPOS['redes']
-    desk(gx, gy - .95, z, 2.2, .9, top=M['white'])
-    prop('long_life_food', gx + .05, gy - 1.08, z + .76, rot=.12, s=1.1)
-    prop('russian_food_cans_01', gx + .62, gy - 1.0, z + .76, rot=-.3, s=1.5)
-    prop('Camera_01', gx - .8, gy - 1.1, z + .76, rot=.9, s=1.1)
-    for sx in (7.0, 8.3, 9.6, 10.9, 12.2, 13.5, 14.8, 16.1):
-        prop('wooden_display_shelves_01', sx, D - 1.0, 0, rot=math.pi)
-        for lv in (.02, .42, .82, 1.22):
-            for k in range(4):
-                tin = (k + int(lv * 10)) % 2
-                prop('long_life_food' if tin else 'russian_food_cans_01', sx - .39 + k * .26, D - 1.05, lv, rot=math.pi + (k - 1.5) * .1, s=.8 if tin else 1.2)
-    rr = random.Random(3)
-    for sy in (4.0, 6.4, 8.8, 11.2):
-        prop('steel_frame_shelves_01', 6.5, sy, 0, rot=math.pi / 2)
-        for lvl in (.05, .56, 1.07, 1.58):
-            for k in range(3):
-                pid = rr.choice(['cardboard_box_01', 'plastic_crate_01', 'long_life_food', 'russian_food_cans_01'])
-                prop(pid, 6.5 + rr.uniform(-.04, .04), sy - .36 + k * .36, lvl + .02, rot=math.pi / 2 + rr.uniform(-.15, .15), s=.68 if pid == 'cardboard_box_01' else .85)
-    shelf_row(10.0, 8.0, 0); shelf_row(12.6, 8.0, 0)
-    counter(15.0, 10.6, 0)
-    prop('potted_plant_02', 14.9, 1.0, 0, s=1.3)
-    for px in (8.0, 15.0): prop('modern_ceiling_lamp_01', px, 5.0, GF - .95)
-    # The warehouse, Compras: steel shelving full of boxes, a hand truck and a delivery to check.
-    gx, gy, z = GPOS['base']
-    for sy in (6.0, 9.0, 12.0):
-        shelf_row(1.4, sy, 0); shelf_row(4.2, sy, 0)
-    prop('hand_truck', gx - 1.25, gy - .3, z, rot=.5)
-    for (bx, by, bz, r) in [(0, 0, 0, .1), (.45, .05, 0, -.1), (.2, 0, .34, .25)]:
-        prop('cardboard_box_01', gx + 1.0 + bx, gy - .9 + by, z + bz, rot=r)
-    prop('plastic_crate_01', gx - .6, gy - 1.2, z, rot=.3)
-    prop('wooden_crate_02', 1.2, 4.4, z, rot=.2)
 
 # ---------------------------------------------------------------- the agents
 GH = {}       # ghost roots, by name
@@ -1265,6 +1354,10 @@ def apply(p):
         GLOW[g].energy = 220 * math.sin(math.pi * here)
         for ld, base in ZONE[g]['lights']: ld.energy = base * k
         for em, base in ZONE[g]['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = base * k
+    for n, z in NEXT:
+        k = max(1 - .94 * smooth(p, lights_off(n)), .1)
+        for ld, base in z['lights']: ld.energy = base * k
+        for em, base in z['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = base * k
     # The ghosts float, a slow bob that follows the scroll.
     for n, name in enumerate(STORY):
         r = GH[name]; r['z0'] = r.get('z0', r.location.z)
@@ -1286,7 +1379,7 @@ def spots_now():
 # ---------------------------------------------------------------- build and render
 sc = reset()
 materials()
-building(); furnish(); dress(); owner()
+building(); dress(); owner()
 street(); neighbours(); world(); compositor(); camera()
 for name in STORY: GH[name].rotation_euler.z = TURN[name]
 bpy.context.view_layer.update()

@@ -9,10 +9,14 @@ figure in a coat with a briefcase, opens it and steps out. He turns right and wa
 pavement, out of the shot, and the camera lets him go: it swings left and opens onto the whole building
 while the rooms' lights go off, top floor first, and the agents appear in the dark rooms behind him, each with a violet flash that leaves its room dimly lit
 (`owner_path`, `portal`, `lights_off` and `appear` in `render/scene.py`, inside the hero). He is built
-from simple shapes on purpose: he reads as a silhouette, never as a particular person. The office floors
-end at a panelled back wall with a door, and each room is dressed as its agent's place (`dress`):
-Contabilidad's files and second screen, Administración's meeting table and planning board, the shop's
-brick wall, till, chalkboard and fruit, the warehouse's pallets and the stock count on a clipboard.
+from simple shapes on purpose: he reads as a silhouette, never as a particular person. The rooms are
+real-sized: each office floor is three rooms 5.2 m deep behind its four windows, the agent's office one
+window wide (`ROOM`), and the shop and the warehouse end 7 m in (`SHOP_BACK`). Each agent's room is
+dressed as its place (`dress`), in one of three looks that change its furniture as well as its walls,
+floor and light (`--look books=c,admin=a,shop=b,stock=b`; `a` when not given): Contabilidad's desk and
+files, Administración's post, phone and meeting corner, the shop's shelves, till, chalkboard and fruit,
+the warehouse's racks and the stock count on a clipboard. The rooms beside them get desks, a meeting
+room and a waiting room, and keep a night light once theirs goes off (`next_rooms`, `NEXT`).
 Then scrolling takes the camera down its front. In each room a ghost from the app
 is at work and its screen shows the work beside it: Contabilidad files an invoice (second floor),
 Administración books a meeting from the mail (first floor), Marketing prepares an offer (the shop),
