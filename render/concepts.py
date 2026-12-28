@@ -28,6 +28,7 @@ S = {
               doors=(1.6, 2.6), top_doors=True, base='#8c8379'),
 }[STYLE]
 
+ROOMS = {}     # each agent's room: its lights and panels
 def louvered(name, color, scale=40.):
     return ribbed(name, color, scale=scale, axis='Z', metal=0., rough=.6)
 
@@ -119,8 +120,11 @@ def house():
     text('SUMINISTROS', 6.45, -.47, 3.35, .34, M['signlight'])
     glazing(Bb, shopw[0], shopw[1], -.15, shopw[2], shopw[3])
     glazing(Bb, shopd[0], shopd[1], -.15, shopd[2], shopd[3])
-    plane('portal_door', [(portal_[0], -.12, 0), (portal_[1], -.12, 0), (portal_[1], -.12, portal_[3]), (portal_[0], -.12, portal_[3])], M['door_wood'])
-    plane('portal_glass', [(portal_[0] + .2, -.13, 1.2), (portal_[1] - .2, -.13, 1.2), (portal_[1] - .2, -.13, 2.6), (portal_[0] + .2, -.13, 2.6)], M['lit'][2])
+    Dd = Batch('portal.door', c='story'); w = portal_[1] - portal_[0]
+    Dd.box(-w, 0, -.03, .03, 0, 1.1, M['door_wood']); Dd.box(-w, 0, -.03, .03, 2.65, portal_[3], M['door_wood'])
+    Dd.box(-w, -w + .16, -.03, .03, 1.1, 2.65, M['door_wood']); Dd.box(-.16, 0, -.03, .03, 1.1, 2.65, M['door_wood'])
+    Dd.quad([(-w + .16, 0, 1.1), (-.16, 0, 1.1), (-.16, 0, 2.65), (-w + .16, 0, 2.65)], M['clear'])
+    door = Dd.done(); door.location = (portal_[1], -.15, 0); PORTAL['door'] = door
     text('14', 9.7, -.32, 3.25, .24, M['brass'])
     Bb.done()
     # Inside: every room lit, every agent there.
@@ -130,6 +134,7 @@ def house():
             fm = M['concrete'] if (i, key) == (0, 'A') else (M['terracotta'] if i == 0 else M['floor_oak'])
             z = room(f'r{i}{key}', x0, x1, 0, depth, z0, zc, fm, power=220)
             for ld, p in z['lights']: ld.energy = p
+            ROOMS[GHOST_OF[(i, key)]] = z
             wm = M['green_wall'] if (i, key) == (2, 'B') else (M['brick'] if i == 0 else M['white_wall'])
             box(f'back{i}{key}', x0, x1, depth, depth + .12, z0, zc, wm, c='story')
             for xx in (x0, x1): box(f'part{i}{key}{xx}', xx - .05, xx + .05, 0, depth, z0, zc, M['wall'], c='story')
@@ -172,6 +177,52 @@ for g in ('secretaria', 'finanzas'):
     t = GH[g].matrix_world @ Vector((0, 0, .5))
     views[f'zoom-{g}'] = dict(target=t, az=.08, el=.05, lens=35, f=2.2, dist=dist_for(GHOST_H, .5, 35), sx=.54, sy=.5)
 if opt('--views'): views = {k: v for k, v in views.items() if k in opt('--views').split(',')}
+if opt('--clip'):
+    # A short piece of the film in this house, to try it: the owner opens the street door and walks off to
+    # the right; the rooms go dark, an agent appears in each one and its room lights up again; the camera
+    # opens out onto the whole house, then rises to Contabilidad's window. --clip N renders N frames.
+    owner()
+    def owner_path(p):
+        if p > .4: return None
+        inside, step, away = Vector((9.7, .5, 0)), Vector((9.75, -1.0, 0)), Vector((24.0, -1.0, 0))
+        if p < .08:
+            a = smooth(p, (.015, .08)); return inside.lerp(step, a), 0., 1.5 * a
+        b = (p - .08) / .32
+        return step.lerp(away, b), math.pi / 2 * smooth(p, (.07, .11)), 1.5 + 14.3 * b
+    ORDER = ['finanzas', 'productor', 'secretaria', 'incorporacion', 'redes', 'base']
+    base = {g: [(ld, ld.energy) for ld, _ in ROOMS[g]['lights']] for g in ORDER}
+    for g in ORDER: GH[g]['z0'] = GH[g].location.z
+    eye = Vector((W * .5 + 1.5, -15.3, 1.7))
+    t_fin = GH['finanzas'].matrix_world @ Vector((0, 0, .5))
+    zoom = dict(target=t_fin, el=.05, lens=35, f=2.2, dist=dist_for(GHOST_H, .5, 35), sx=.54, sy=.5)
+    K = [(0, aim(eye, Vector((9.7, -.1, 1.5)), 3.4)), (.08, aim(eye, Vector((9.9, -.8, 1.25)), 3.8)),
+         (.17, aim(eye, Vector((11.6, -.6, 1.7)), 5.6)), (.3, aim(eye, Vector((W * .5, 0, 5.0)), 13.5) | {'f': 11}),
+         (.55, aim(eye + Vector((-1.5, 0, 0)), Vector((W * .5, 0, 5.2)), 13.0) | {'f': 11}),
+         (.75, dict(target=t_fin + Vector((0, 0, -1.6)), az=.1, el=-.05, lens=35, f=8, dist=dist_for(7, .9, 35), sx=.5, sy=.5)),
+         (.9, {**zoom, 'az': -.06}), (1, {**zoom, 'az': .06})]
+    for k in range(len(K)):
+        K[k][1].setdefault('f', 5.6)
+    n = int(opt('--clip')); cut = f'{HERE}/out/clip-{STYLE}'; os.makedirs(cut, exist_ok=True)
+    for fi in range(n):
+        p = fi / (n - 1)
+        set_camera(view_at(K, p))
+        PORTAL['door'].rotation_euler.z = -1.4 * smooth(p, (0, .03)) * (1 - smooth(p, (.1, .15)))
+        place_owner(p)
+        for j, g in enumerate(ORDER):
+            off = smooth(p, (.06 + .015 * j, .14 + .015 * j))       # the working day ends: lights off
+            a = smooth(p, (.16 + .03 * j, .24 + .03 * j))            # the agent appears
+            on = smooth(p, (.2 + .03 * j, .3 + .03 * j))             # and its room lights up again
+            k = max(1 - .94 * off, .06) * (1 - on) + on
+            for ld, e in base[g]: ld.energy = e * k
+            for em, e in ROOMS[g]['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = e * k
+            for m in GMAT[g]: m.node_tree.nodes['appear'].inputs[0].default_value = a
+            GLOW[g].energy = 60 * math.sin(math.pi * a) if 0 < a < 1 else 0
+            r = GH[g]; r.location.z = r['z0'] + math.sin(p * 20 + j * 1.7) * .03 - .3 * (1 - a)
+        bpy.context.view_layer.update()
+        sc.render.filepath = f'{cut}/f{fi:03d}.png'
+        bpy.ops.render.render(write_still=True)
+        print('CLIP', fi, flush=True)
+    sys.exit(0)
 for k, v in views.items():
     v.setdefault('f', 11)
     set_camera(v)
