@@ -67,7 +67,8 @@ def house():
     if STYLE == 'b': Bb.box(-.05, W, -.36, -.3, 0, 1.0, base)                    # the stone plinth
     # Glass and frames.
     for (i, x, (x0, x1, c0, c1)) in ups:
-        glazing(Bb, x0, x1, -.15, c0, c1, splits=((x0 + x1) / 2,))
+        agent = abs(x - xb) < .01
+        glazing(Bb, x0, x1, -.15, c0, c1, splits=() if agent else ((x0 + x1) / 2,))
         # Stone or plaster surround, the sill and the lintel.
         Bb.box(x0 - .16, x0, -.36, -.3, c0, c1 + .16, trim); Bb.box(x1, x1 + .16, -.36, -.3, c0, c1 + .16, trim)
         Bb.box(x0 - .16, x1 + .16, -.38, -.3, c1, c1 + .2, trim)
@@ -84,8 +85,9 @@ def house():
         else:
             Bb.box(x0 - .1, x1 + .1, -.42, -.3, c0 - .08, c0, trim)
             # A window grille, as on a village house.
-            for k in range(6): Bb.box(x0 + (k + .5) * (x1 - x0) / 6 - .01, x0 + (k + .5) * (x1 - x0) / 6 + .01, -.24, -.22, c0, c1, M['steel'])
-        if STYLE == 'c':
+            if not agent:
+              for k in range(6): Bb.box(x0 + (k + .5) * (x1 - x0) / 6 - .01, x0 + (k + .5) * (x1 - x0) / 6 + .01, -.24, -.22, c0, c1, M['steel'])
+        if STYLE == 'c' and not agent:
             # A wooden roll blind hanging outside, half down.
             Bb.box(x0 - .02, x1 + .02, -.44, -.4, c1 - (c1 - c0) * .38, c1, louvered('blind', '#8a6a46', 60.))
     for (x0, x1, c0, c1) in stair:
@@ -153,7 +155,7 @@ def house():
                 desk_lamp(cx + 1.05, 3.0, z0 + DESK, rot=math.pi)
                 prop('potted_plant_02', x1 - .5, depth - .6, z0, s=1.1)
                 prop('hanging_picture_frame_02', cx + .6, depth - .02, z0 + 1.6)
-                ghost_at(g, cx - .45, 1.7, z0 + .65)
+                ghost_at(g, cx - (.1 if key == 'B' else .45), 1.7, z0 + .65)
     # The stairs' landings: a warm light behind each small window, and the hall behind the street door.
     landing = emit_mat('landing', hexc('#ffcf96'), .7)
     for (x0, x1, c0, c1) in stair:
@@ -172,11 +174,16 @@ street(); neighbours(); world(); compositor(); camera()
 bpy.context.view_layer.update()
 out = f'{HERE}/out/concepts'; os.makedirs(out, exist_ok=True)
 views = {
-    'front': aim(Vector((W * .5 + 1, -15.3, 7.0)), Vector((W * .5 + .3, 0, 5.8)), 15.5, .82),
-    'close': aim(Vector((W * .5 - 1.5, -10.5, 1.7)), Vector((W * .5, 0, 5.2)), 11.8, .9),
+    'front': aim(Vector((W * .5 + 1, -15.3, 7.0)), Vector((W * .5 + .3, 0, 5.8)), 15.5, .82) | {'f': 11},
+    'close': aim(Vector((W * .5 - 1.5, -10.5, 1.7)), Vector((W * .5, 0, 5.2)), 11.8, .9) | {'f': 11},
 }
+# As the film comes to an agent: at its height, shallow focus, the agent half the frame's height.
+for g in ('secretaria', 'finanzas'):
+    t = GH[g].matrix_world @ Vector((0, 0, .5))
+    views[f'zoom-{g}'] = dict(target=t, az=.08, el=.05, lens=35, f=2.2, dist=dist_for(GHOST_H, .5, 35), sx=.54, sy=.5)
+if opt('--views'): views = {k: v for k, v in views.items() if k in opt('--views').split(',')}
 for k, v in views.items():
-    v['f'] = 11
+    v.setdefault('f', 11)
     set_camera(v)
     sc.render.filepath = f'{out}/{STYLE}-{k}.png'
     bpy.ops.render.render(write_still=True)
