@@ -293,6 +293,9 @@ def prop(pid, x, y, z, rot=0., s=1., c='props', only=None):
     for o in LIB[pid]:
         if only and not any(k in o.name for k in only): continue
         d = o.copy(); d.parent = root; d.matrix_parent_inverse = Matrix.Identity(4)
+        # The book set's subdivision turns its ~700 small copies into 7M faces and ~10 GB at render; flat, they look the same.
+        if pid == 'decorative_book_set_01':
+            for md in [m for m in d.modifiers if m.type == 'SUBSURF']: d.modifiers.remove(md)
         # Library objects are not evaluated: build their placement from the parent chain.
         mw, q = o.matrix_basis.copy(), o
         while q.parent is not None:
