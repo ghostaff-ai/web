@@ -10,21 +10,22 @@ src = open(f'{HERE_}/scene.py').read()
 exec(compile(src.split('# ---------------------------------------------------------------- build and render')[0], f'{HERE_}/scene.py', 'exec'))
 
 STYLE = opt('--style', 'a')
-# A small company's house: three bays, two rooms and the stairs on each floor above the shop.
+# A small company's house: two rooms on each floor above the shop, their windows centred on the front
+# (Álvaro, 2026-12-28); the stairs run at the back, out of sight.
 W, D = 11.2, 10.0
 GF, FH, SLAB = 3.8, 3.0, .3
 TOP = ceil(2) + SLAB
-A, B_, C = (.3, 4.3), (4.4, 8.2), (8.3, W - .3)      # the bays' rooms: left room, agent's room, stairs
+A, B_ = (.3, W / 2 - .05), (W / 2 + .05, W - .3)            # the rooms: left room, agent's room
 GHOST_OF = {(2, 'A'): 'productor', (2, 'B'): 'finanzas', (1, 'A'): 'incorporacion', (1, 'B'): 'secretaria',
             (0, 'A'): 'base', (0, 'B'): 'redes'}
 
 S = {
     'a': dict(name='Casa de ciudad', wall=('#d9a273', .85), trim='#efe4cf', shutter='#2f4a3a', roof='flat',
-              doors=(1.3, 2.45), top_doors=True, base='#9c9084'),
+              doors=(1.7, 2.6), top_doors=True, base='#9c9084'),
     'b': dict(name='Casa de pueblo', wall=('#f2eee6', .9), trim='#f2eee6', shutter='#2e5a45', roof='tiles',
-              doors=(1.15, 2.3), top_doors=False, base='#8f8a82'),
+              doors=(1.55, 2.5), top_doors=False, base='#8f8a82'),
     'c': dict(name='Casa de ladrillo', wall=None, trim='#efe9de', shutter='#6b4a2f', roof='tiles',
-              doors=(1.2, 2.5), top_doors=True, base='#8c8379'),
+              doors=(1.6, 2.6), top_doors=True, base='#8c8379'),
 }[STYLE]
 
 def louvered(name, color, scale=40.):
@@ -46,20 +47,15 @@ def house():
     for zc, zf in ((ceil(0), z1), (ceil(1), z2), (ceil(2), TOP)): Bb.box(0, W, 0, D, zc, zf, M['slab'])
     # Front openings.
     dw, dh = S['doors']
-    xa, xb = (A[0] + A[1]) / 2, (B_[0] + B_[1]) / 2
+    xa, xb = W * .28, W * .72
     holes = []
     ups = []
     for i in (1, 2):
         z = fl(i)
         for x in (xa, xb):
-            if i == 2 and not S['top_doors']: h = (x - .55, x + .55, z + .9, z + 2.2)
+            if i == 2 and not S['top_doors']: h = (x - .7, x + .7, z + .75, z + 2.4)
             else: h = (x - dw / 2, x + dw / 2, z + .02, z + dh)
             holes.append(h); ups.append((i, x, h))
-    # The stairs: small windows at the half landings, off the floors' rhythm.
-    xs = (C[0] + C[1]) / 2
-    stair = [(xs - .35, xs + .35, (fl(1) + fl(2)) / 2 + .7, (fl(1) + fl(2)) / 2 + 1.6),
-             (xs - .35, xs + .35, (fl(2) + TOP) / 2 + .7, (fl(2) + TOP) / 2 + 1.6)]
-    holes += stair
     wall(Bb, 'y', -.3, .3, 0, W, GF, TOP + (.9 if S['roof'] == 'flat' else 0), holes, facade)
     # Ground floor: the warehouse's door, the shop's window and door, the street door.
     wh = (.9, 3.7, 0, 3.0); shopw = (4.8, 7.0, .6, 3.0); shopd = (7.2, 8.1, 0, 3.0); portal_ = (9.1, 10.3, 0, 2.9)
@@ -90,9 +86,6 @@ def house():
         if STYLE == 'c' and not agent:
             # A wooden roll blind hanging outside, half down.
             Bb.box(x0 - .02, x1 + .02, -.44, -.4, c1 - (c1 - c0) * .38, c1, louvered('blind', '#8a6a46', 60.))
-    for (x0, x1, c0, c1) in stair:
-        glazing(Bb, x0, x1, -.15, c0, c1)
-        Bb.box(x0 - .12, x1 + .12, -.36, -.3, c0 - .1, c1 + .12, trim)
     # Bands at the floors, and the cornice.
     for zb in (GF - .05, fl(2) - .1):
         Bb.box(-.05, W, -.4, -.3, zb, zb + .2, trim)
@@ -156,10 +149,7 @@ def house():
                 prop('potted_plant_02', x1 - .5, depth - .6, z0, s=1.1)
                 prop('hanging_picture_frame_02', cx + .6, depth - .02, z0 + 1.6)
                 ghost_at(g, cx - (.1 if key == 'B' else .45), 1.7, z0 + .65)
-    # The stairs' landings: a warm light behind each small window, and the hall behind the street door.
-    landing = emit_mat('landing', hexc('#ffcf96'), .7)
-    for (x0, x1, c0, c1) in stair:
-        plane(f'stair{c0}', [(x0 - .3, 1.2, c0 - .6), (x1 + .3, 1.2, c0 - .6), (x1 + .3, 1.2, c1 + .3), (x0 - .3, 1.2, c1 + .3)], landing, c='story')
+    # The hall behind the street door.
     plane('hall', [(9.0, .6, 0), (10.4, .6, 0), (10.4, .6, 3.0), (9.0, .6, 3.0)], M['lit'][0], c='story')
     # The agents fully there, without their appearing flash.
     for name, ms in GMAT.items():
