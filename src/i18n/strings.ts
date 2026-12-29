@@ -12,7 +12,7 @@ const es = {
   // The hero follows the film's opening (Álvaro, 2026-12-29): the owner leaves, the house goes dark, the agents appear.
   hero: {
     title: 'Agentes de IA para pymes',
-    beats: ['Cierras y te vas a casa.', 'La oficina se queda vacía…', '…pero Ghostaff sigue trabajando.'],
+    beats: ['Cierras y te vas a casa', 'La oficina se queda vacía…', '…pero Ghostaff sigue trabajando.'],
   },
   // The story under the hero, played by the scroll down a small company's building rendered in
   // Blender (docs/story.md): a Monday evening, after closing, one agent per room, each with its screen.
@@ -244,7 +244,7 @@ const en: Strings = {
   signIn: 'Sign in',
   hero: {
     title: 'AI agents for small companies',
-    beats: ['You lock up and go home.', 'The office is left empty…', '…but Ghostaff keeps working.'],
+    beats: ['You lock up and go home', 'The office is left empty…', '…but Ghostaff keeps working.'],
   },
   story: {
     label: 'A Monday in a shop with Ghostaff',

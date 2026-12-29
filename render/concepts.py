@@ -249,7 +249,6 @@ def house():
     Dd.box(-w, -w + .16, -.03, .03, .95, 2.2, M['door_wood']); Dd.box(-.16, 0, -.03, .03, .95, 2.2, M['door_wood'])
     Dd.quad([(-w + .16, 0, .95), (-.16, 0, .95), (-.16, 0, 2.2), (-w + .16, 0, 2.2)], M['clear'])
     door = Dd.done(); door.location = (portal_[1], -.15, 0); PORTAL['door'] = door
-    text('14', 9.7, -.32, 2.75, .24, M['brass'])
     Bb.done()
     # Inside: every room lit, every agent there. The two agents' offices and the shop and warehouse are the rooms
     # Álvaro picked on 2026-12-27, the same furniture and the agent in the same place (Álvaro, 2026-12-29).
