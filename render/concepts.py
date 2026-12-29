@@ -74,8 +74,28 @@ def furnish():
         z2['lights'].append(key_light(g2))
         office_ghost(g2, xa, 2.95, z0); ROOMS[g2] = z2
     stock_room(); shop_room()
+    own_lamps(bx0)
     for z in ROOMS.values():
         for ld, p in z['lights']: ld.energy = p
+
+def own_lamps(bx0):
+    """Some lamps glow by themselves (the shop's pendants, the offices' globes), lit or not: each room gets its
+    own copy of their material, dimmed with the room's lights (ROOMS[g]['lamps'])."""
+    copies = {}
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or not o.users_collection or not o.parent: continue
+        for slot in o.material_slots:
+            m = slot.material
+            b = m and m.node_tree and m.node_tree.nodes.get('Principled BSDF')
+            if not b or b.inputs['Emission Strength'].default_value <= 0 or m.name not in ('hanging_industrial_lamp', 'modern_ceiling_globe'): continue
+            w = o.matrix_world.translation
+            i = 0 if w.z < GF else 1 if w.z < fl(2) else 2
+            g = GHOST_OF[(i, 'A' if w.x < (4.25 if i == 0 else bx0) else 'B')]
+            if (g, m.name) not in copies:
+                c = m.copy(); copies[(g, m.name)] = c
+                e = c.node_tree.nodes['Principled BSDF'].inputs['Emission Strength']
+                ROOMS[g].setdefault('lamps', []).append((e, e.default_value))
+            slot.link = 'OBJECT'; slot.material = copies[(g, m.name)]
 
 def stock_room():
     """Compras: the clean hall Álvaro picked, narrower: racks filled at random, a pallet, the hand truck, the
@@ -316,6 +336,7 @@ if '--film' in ARGS:
             GLOW[g].energy = 220 * math.sin(math.pi * here)
             for ld, base in ROOMS[g]['lights']: ld.energy = base * k
             for em, base in ROOMS[g]['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = base * k
+            for e, base in ROOMS[g].get('lamps', []): e.default_value = base * k
             r = GH[g]; r['z0'] = r.get('z0', r.location.z)
             r.location.z = r['z0'] + math.sin(p * 60 + len(g) * 1.7) * .035 - .3 * (1 - here)
             r.rotation_euler.z = math.sin(p * 37 + len(g)) * .06 + TURN_[g]
