@@ -189,7 +189,7 @@ def house():
             holes.append(h); ups.append((i, x, h))
     wall(Bb, 'y', -.3, .3, 0, W, GF, TOP + (.9 if S['roof'] == 'flat' else 0), holes, facade)
     # Ground floor: the warehouse's door, the shop's window and door, the street door.
-    wh = (.9, 3.7, 0, 3.0); shopw = (4.8, 7.0, .6, 3.0); shopd = (7.2, 8.1, 0, 3.0); portal_ = (9.1, 10.3, 0, 2.9)
+    wh = (.9, 3.7, 0, 3.0); shopw = (4.8, 7.0, .6, 3.0); shopd = (7.2, 8.1, 0, 3.0); portal_ = (9.1, 10.3, 0, 2.4)   # low, so the hero's words sit above its light (Álvaro, 2026-12-29)
     wall(Bb, 'y', -.3, .3, 0, W, 0, GF, [wh, shopw, shopd, portal_], base if STYLE != 'b' else facade)
     if STYLE == 'b': Bb.box(-.05, W, -.36, -.3, 0, 1.0, base)                    # the stone plinth
     # Glass and frames.
@@ -245,11 +245,11 @@ def house():
     glazing(Bb, shopw[0], shopw[1], -.15, shopw[2], shopw[3])
     glazing(Bb, shopd[0], shopd[1], -.15, shopd[2], shopd[3])
     Dd = Batch('portal.door', c='story'); w = portal_[1] - portal_[0]
-    Dd.box(-w, 0, -.03, .03, 0, 1.1, M['door_wood']); Dd.box(-w, 0, -.03, .03, 2.65, portal_[3], M['door_wood'])
-    Dd.box(-w, -w + .16, -.03, .03, 1.1, 2.65, M['door_wood']); Dd.box(-.16, 0, -.03, .03, 1.1, 2.65, M['door_wood'])
-    Dd.quad([(-w + .16, 0, 1.1), (-.16, 0, 1.1), (-.16, 0, 2.65), (-w + .16, 0, 2.65)], M['clear'])
+    Dd.box(-w, 0, -.03, .03, 0, .95, M['door_wood']); Dd.box(-w, 0, -.03, .03, 2.2, portal_[3], M['door_wood'])
+    Dd.box(-w, -w + .16, -.03, .03, .95, 2.2, M['door_wood']); Dd.box(-.16, 0, -.03, .03, .95, 2.2, M['door_wood'])
+    Dd.quad([(-w + .16, 0, .95), (-.16, 0, .95), (-.16, 0, 2.2), (-w + .16, 0, 2.2)], M['clear'])
     door = Dd.done(); door.location = (portal_[1], -.15, 0); PORTAL['door'] = door
-    text('14', 9.7, -.32, 3.25, .24, M['brass'])
+    text('14', 9.7, -.32, 2.75, .24, M['brass'])
     Bb.done()
     # Inside: every room lit, every agent there. The two agents' offices and the shop and warehouse are the rooms
     # Álvaro picked on 2026-12-27, the same furniture and the agent in the same place (Álvaro, 2026-12-29).
@@ -292,8 +292,9 @@ if '--film' in ARGS:
         k = []
         hero = dict(target=Vector((W * .5, 0, 5.9)), el=-.29, dist=15.5, lens=16 if D_ else 17, f=16, sx=.5, sy=.66 if D_ else .7)
         eye = hero['target'] + Vector((math.sin(.37) * math.cos(-.29), -math.cos(.37) * math.cos(-.29), math.sin(-.29))) * 15.5
-        k.append((0, aim(eye, Vector((9.7, -.1, 1.5)), 3.4)))
-        k.append((.006, aim(eye, Vector((9.9, -.8, 1.25)), 3.8)))
+        # Aimed a little above the door, so it sits low in the frame under the hero's words.
+        k.append((0, aim(eye, Vector((9.7, -.1, 1.85)), 3.4)))
+        k.append((.006, aim(eye, Vector((9.9, -.8, 1.6)), 3.8)))
         k.append((.013, aim(eye, Vector((11.2, -.6, 1.7)), 5.6)))
         k.append((.021, aim(eye, Vector((8.0, 0, 3.0)), 9.)))
         k.append((.034, aim(eye, Vector((W * .5, 0, 5.0)), 12.5)))
