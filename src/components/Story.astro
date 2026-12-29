@@ -44,12 +44,11 @@ const digits = [...'0123456789'];
 
     <div class="hero">
       <h1 id="hero-title">{s.hero.title}</h1>
-      <p>{s.hero.line}</p>
+      <div class="beats">{s.hero.beats.map((b) => <p>{b}</p>)}</div>
       <div class="actions">
         <a class="pill" href={START[lang]}>{s.cta}</a>
-        <a class="pill soft" href="#como-trabajamos">{s.hero.secondary}</a>
       </div>
-      <p class="hint" aria-hidden="true">{st.hint}<i></i></p>
+      <p class="hint" aria-hidden="true"><i></i></p>
     </div>
 
     <svg class="lines" aria-hidden="true">{floors.map(() => <><line /><circle r="3" /></>)}</svg>
@@ -143,8 +142,12 @@ const digits = [...'0123456789'];
   .poster { position: absolute; inset: 0 0 auto; height: 100svh; }
   .poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0c0d1300 50%, var(--ground)); }
   .hero { position: relative; min-height: 100svh; box-sizing: border-box; padding: 112px 20px 4rem; text-align: center; }
-  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2.3rem, 5.4vw, 4.25rem); line-height: 1.02; letter-spacing: -.02em; max-width: 15ch; margin: 0 auto; text-wrap: balance; }
-  .hero > p { font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.5; max-width: 44ch; margin: 1rem auto 1.4rem; text-wrap: pretty; }
+  /* What Ghostaff is, small; under it the opening's lines, large: all three without scripts, one at a time
+     as the film plays (src/scripts/story.ts). */
+  h1 { font-family: var(--display); font-weight: 600; font-size: clamp(1rem, 1.6vw, 1.2rem); letter-spacing: .01em; opacity: .85; margin: 0 auto .6rem; }
+  .beats { display: grid; margin: 0 auto 1.6rem; }
+  .beats p { font-family: var(--display); font-weight: 700; font-size: clamp(2.1rem, 5vw, 4rem); line-height: 1.04; letter-spacing: -.02em; max-width: 16ch; margin: 0 auto; text-wrap: balance; }
+  .live .beats p { grid-area: 1 / 1; transition: opacity .35s ease; }
   .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .pill { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 0 1.4rem; border-radius: 999px; background: var(--accent); color: #14151c; font-weight: 600; text-decoration: none; text-shadow: none; touch-action: manipulation; }
   .pill.soft { background: #ffffffd9; color: #14151c; }

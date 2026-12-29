@@ -6,19 +6,18 @@ const es = {
     'Automatización para pymes: vemos cómo trabajáis, ponemos agentes de IA a hacer las tareas que se repiten y solo pagas cuando notas el ahorro.',
   otherLang: 'English',
   skip: 'Saltar al contenido',
-  nav: { label: 'Principal', how: 'Cómo trabajamos', agents: 'Agentes', gains: 'Ahorro', founders: 'Quiénes somos' },
+  nav: { label: 'Principal' },
   cta: 'Cuéntanos tu empresa',
   signIn: 'Entrar',
+  // The hero follows the film's opening (Álvaro, 2026-12-29): the owner leaves, the house goes dark, the agents appear.
   hero: {
-    title: 'Agentes de IA para pymes.',
-    line: 'Vemos cómo trabajáis, automatizamos lo que se repite y solo pagas cuando notas el ahorro, en tiempo y en dinero.',
-    secondary: 'Ver cómo trabajamos',
+    title: 'Agentes de IA para pymes',
+    beats: ['Son las ocho. Cierras y te vas a casa.', 'La oficina se queda vacía…', '…pero Ghostaff sigue trabajando.'],
   },
   // The story under the hero, played by the scroll down a small company's building rendered in
   // Blender (docs/story.md): a Monday evening, after closing, one agent per room, each with its screen.
   story: {
     label: 'Un lunes en una tienda con Ghostaff',
-    hint: 'Baja: un lunes con Ghostaff.',
     picture:
       'Un edificio de tres plantas en una esquina de barrio al anochecer: abajo una tienda y su almacén, arriba dos plantas de oficina. En cada sitio un fantasma de Ghostaff trabaja: cuadra las cuentas del mes, ordena el correo, prepara una oferta y cuenta el stock.',
     working: 'Trabajando',
@@ -240,17 +239,15 @@ const en: Strings = {
     'Automation for small companies: we look at how you work, put AI agents on the tasks that repeat, and you pay once you notice the saving.',
   otherLang: 'Español',
   skip: 'Skip to content',
-  nav: { label: 'Main', how: 'How we work', agents: 'Agents', gains: 'Savings', founders: 'About us' },
+  nav: { label: 'Main' },
   cta: 'Tell us about your company',
   signIn: 'Sign in',
   hero: {
-    title: 'AI agents for small companies.',
-    line: 'We look at how you work, automate what repeats, and you only pay once you notice the saving, in time and in money.',
-    secondary: 'See how we work',
+    title: 'AI agents for small companies',
+    beats: ['It’s eight o’clock. You lock up and go home.', 'The office is left empty…', '…but Ghostaff keeps working.'],
   },
   story: {
     label: 'A Monday in a shop with Ghostaff',
-    hint: 'Scroll down: a Monday with Ghostaff.',
     picture:
       'A three-storey building on a neighbourhood corner at dusk: a shop and its warehouse downstairs, two office floors above. In each one a Ghostaff ghost is at work: balancing the month’s accounts, sorting the mail, preparing an offer and counting the stock.',
     working: 'Working',

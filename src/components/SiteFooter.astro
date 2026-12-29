@@ -1,14 +1,21 @@
 ---
 import { t, CONTACT, type Lang } from '../i18n/strings';
 import { legalVisible, legalPaths } from '../legal';
-interface Props { lang: Lang }
-const { lang } = Astro.props;
+interface Props {
+  lang: Lang;
+  /** Path of this page in the other language; without it, the other language's home page. */
+  alternate?: string;
+}
+const { lang, alternate } = Astro.props;
 const s = t(lang);
+const other = lang === 'es' ? 'en' : 'es';
 ---
 <footer>
   <span>© {new Date().getFullYear()} {s.footer.rights}</span>
   <nav aria-label={s.footer.contact}>
     <a href={`mailto:${CONTACT}`}>{s.footer.contact}</a>
+    {/* The language follows the browser (Base.astro); choosing one here keeps it from then on. */}
+    <a href={alternate ?? (lang === 'es' ? '/en/' : '/')} hreflang={other} lang={other} data-lang={other}>{s.otherLang}</a>
     {legalVisible && (
       <>
         <a href={legalPaths.privacy}>{s.footer.privacy}</a>
@@ -17,6 +24,10 @@ const s = t(lang);
     )}
   </nav>
 </footer>
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('a[data-lang]').forEach((a) =>
+    a.addEventListener('click', () => { try { localStorage.setItem('lang', a.dataset.lang!); } catch {} }));
+</script>
 
 <style>
   footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 24px; padding: 32px 16px; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); }

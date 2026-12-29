@@ -30,7 +30,7 @@ export function mountStory(section: HTMLElement) {
   const $ = <T extends Element>(sel: string) => section.querySelector<T>(sel)!;
   const $$ = <T extends Element>(sel: string) => [...section.querySelectorAll<T>(sel)];
   const stage = $<HTMLElement>('.stage'), canvas = $<HTMLCanvasElement>('.film'), ctx = canvas.getContext('2d')!;
-  const hero = $<HTMLElement>('.hero'), hud = $<HTMLElement>('.hud'), shade = $<HTMLElement>('.shade');
+  const hero = $<HTMLElement>('.hero'), heroBeats = $$<HTMLElement>('.beats p'), hud = $<HTMLElement>('.hud'), shade = $<HTMLElement>('.shade');
   const end = $<HTMLElement>('.end'), phone = $<HTMLElement>('.phone');
   const say = $$<HTMLElement>('.say p'), panels = $$<HTMLElement>('.panel'), spots = $$<HTMLElement>('.spot');
   const lines = $$<SVGLineElement>('.lines line'), ends = $$<SVGCircleElement>('.lines circle');
@@ -158,9 +158,15 @@ export function mountStory(section: HTMLElement) {
     const spotAt = f ? drawFilm(f, p) : () => [W / 2, H / 2] as [number, number];
     const wide = ramp(p, FINAL[0], FINAL[1]);
 
-    const h = 1 - ramp(p, 0.012, HERO_END);
+    // The hero stays through the opening and says what the film shows: the owner leaving, the dark house,
+    // the agents appearing (render/concepts.py's timing); it goes as the camera sets off to the first agent.
+    const h = 1 - ramp(p, HERO_END - 0.006, HERO_END + 0.006);
     hero.style.opacity = String(h);
     hero.style.visibility = h ? 'visible' : 'hidden';
+    const beat = p < 0.013 ? 0 : p < 0.029 ? 1 : 2;
+    heroBeats.forEach((el, i) => { el.style.opacity = i === beat ? '1' : '0'; });
+    // The site's bar sits on the film without its band while the film plays.
+    document.documentElement.classList.toggle('over-film', p < 1 && section.getBoundingClientRect().bottom > 80);
 
     const inside = Math.min(ramp(p, beats[0].a - 0.03, beats[0].a), 1 - ramp(p, FINAL[0], FINAL[0] + 0.025));
     hud.style.opacity = shade.style.opacity = String(inside);
