@@ -116,7 +116,8 @@ def reset():
             prefs.compute_device_type = kind
             for d in devs: d.use = d.type == kind
             break
-    sc.cycles.device = 'GPU'
+    # --cpu when another program holds the GPU's memory.
+    sc.cycles.device = 'CPU' if '--cpu' in ARGS else 'GPU'
     sc.cycles.samples = int(opt('--samples', 64))
     sc.cycles.use_adaptive_sampling = True
     sc.cycles.adaptive_threshold = .015

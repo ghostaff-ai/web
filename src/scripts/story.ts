@@ -50,10 +50,12 @@ export function mountStory(section: HTMLElement) {
   // rest, six at a time, so the scroll works from the first second.
   const films: Partial<Record<Cut, Film>> = {};
   const cutNow = (): Cut => (isSide() ? 'desktop' : 'mobile');
+  // ?casa shows the film in the new house (render/concepts.py --film), beside the current one, to compare.
+  const dir = new URLSearchParams(location.search).has('casa') ? '/story/casa' : '/story';
   function load(cut: Cut) {
     if (films[cut]) return;
     const f: Film = (films[cut] = { meta: null, imgs: [], ok: [] });
-    fetch(`/story/${cut}/frames.json`)
+    fetch(`${dir}/${cut}/frames.json`)
       .then((r) => r.json() as Promise<Meta>)
       .then((meta) => {
         f.meta = meta;
@@ -67,7 +69,7 @@ export function mountStory(section: HTMLElement) {
             im.decoding = 'async';
             im.onload = () => { f.ok[i] = true; busy--; if (films[cutNow()] === f) { refresh(); } pump(); };
             im.onerror = () => { busy--; pump(); };
-            im.src = `/story/${cut}/f${String(i).padStart(3, '0')}.webp`;
+            im.src = `${dir}/${cut}/f${String(i).padStart(3, '0')}.webp`;
             f.imgs[i] = im;
           }
         };

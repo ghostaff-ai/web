@@ -29,6 +29,116 @@ S = {
 }[STYLE]
 
 ROOMS = {}     # each agent's room: its lights and panels
+
+def shifted(dx, build):
+    """Runs build() as scene.py lays it out, then moves everything it made dx along the front."""
+    before = set(bpy.data.objects)
+    build()
+    for o in bpy.data.objects:
+        if o not in before and o.library is None and o.parent is None: o.location.x += dx
+
+def office_ghost(g, x, y, z):
+    ghost_at(g, x, y, z + HOVER.get(g, .18))
+    GH[g].rotation_euler.z = TURN_.get(g, .2)
+
+TURN_ = {'base': .25, 'redes': .2, 'secretaria': .18, 'finanzas': .22, 'productor': .2, 'incorporacion': .2}
+
+def furnish():
+    xb = W * .72; dx = xb - GPOS['finanzas'][0]            # the agent's office, centred on its window
+    bx0, bx1 = ROOM[0] + dx, ROOM[1] + dx
+    for i, g, name, lk, color in ((2, 'finanzas', 'accounts', 'books', '#ffdcb0'), (1, 'secretaria', 'service', 'admin', '#fff4e8')):
+        z0, zc = fl(i), ceil(i)
+        z = room(name, bx0, bx1, 0, BACK, z0, zc, M['floor_oak'], power=260)
+        box(f'backB{i}', bx0, bx1, BACK, BACK + .12, z0, zc, M['wall'], c='story')
+        for xx in (bx0, bx1): box(f'partB{i}{xx}', xx - .05, xx + .05, 0, BACK, z0, zc, M['wall'], c='story')
+        def build(i=i, lk=lk):
+            Bt = Batch(f'dress{i}', c='story')
+            office_shell(Bt, i, walls(lk)); (books if i == 2 else admin)(Bt, look(lk)); Bt.done()
+        shifted(dx, build)
+        room_light(name, color)
+        gx, gy, _ = GPOS[g]
+        GPOS[g] = (gx + dx, gy, z0)
+        z['lights'].append(key_light(g))
+        office_ghost(g, gx + dx, gy, z0); ROOMS[g] = z
+        # The other room on the floor: a working office like the ones beside the agents' before.
+        a0, a1 = .3, bx0 - .05; xa = W * .28; g2 = GHOST_OF[(i, 'A')]
+        z2 = room(f'r{i}A', a0, a1, 0, BACK, z0, zc, M['floor_oak'], power=220)
+        box(f'backA{i}', a0, a1, BACK, BACK + .12, z0, zc, M['white_wall'], c='story')
+        desk(xa, 2.0, z0, 2.0, .85)
+        GPOS[g2] = (xa, 2.95, z0)
+        monitor(xa - .55, 2.1, z0 + DESK, rot=facing(xa - .55, 2.1, g2))
+        desk_lamp(xa + .75, 2.15, z0 + DESK, rot=math.pi)
+        things(xa + .15, 1.95, z0 + DESK, 30 + i)
+        prop('modern_ceiling_lamp_01', xa, 2.0, zc - 1.17)
+        bookcase(1.3, z0); prop('potted_plant_02', a1 - .5, .9, z0, s=1.3)
+        z2['lights'].append(key_light(g2))
+        office_ghost(g2, xa, 2.95, z0); ROOMS[g2] = z2
+    stock_room(); shop_room()
+    for z in ROOMS.values():
+        for ld, p in z['lights']: ld.energy = p
+
+def stock_room():
+    """Compras: the clean hall Álvaro picked, narrower: racks filled at random, a pallet, the hand truck, the
+    agent with its stock count."""
+    x0, x1, yb = .3, 4.2, SHOP_BACK
+    z = room('warehouse', x0, x1, 0, yb, 0, GF, M['epoxy'], power=240, color='#f4f7ff')
+    box('backW', x0, x1, yb, yb + .12, 0, GF, M['white_wall'], c='story')
+    for xx in (x0, x1): box(f'partW{xx}', xx - .05, xx + .05, 0, yb, 0, GF, M['white_wall'], c='story')
+    B = Batch('wh.lanes', c='story')
+    for lx in (1.4, 3.1): B.box(lx - .05, lx + .05, .4, yb - .8, .006, .012, M['lane'])
+    for k, (pid, sx, w) in enumerate((('steel_frame_shelves_01', .95, 1.1), ('steel_frame_shelves_02', 1.85, .6),
+                                      ('steel_frame_shelves_01', 2.8, 1.1), ('steel_frame_shelves_02', 3.7, .6))):
+        prop(pid, sx, yb - .3, 0)
+        fill(sx, yb - .3, 0, (.05, .56, 1.07, 1.58), w - .06, 50 + k, STORES)
+    rng = random.Random(9); px, py = 3.3, 4.9
+    pallet(B, px, py); B.done()
+    for i in range(3):
+        for j in range(2):
+            for lv in range(rng.randint(1, 3)):
+                prop('cardboard_box_01', px - .38 + i * .38 + rng.uniform(-.03, .03), py - .2 + j * .4, .125 + lv * .34,
+                     rot=math.pi / 2 + rng.uniform(-.12, .12), s=.95)
+    prop('hand_truck', .62, 4.75, 0, rot=.25); prop('cardboard_box_01', .64, 4.52, .02, rot=.15, s=.8)
+    for (bx, by, bz, r, sc) in ((3.2, 1.6, 0, .3, .9), (3.6, 1.75, 0, -.2, .75), (3.35, 1.65, .31, .6, .7)):
+        prop('cardboard_box_01', bx, by, bz, rot=r, s=sc)
+    prop('plastic_jerrycan', .55, 3.5, 0, rot=1.4); prop('metal_jerrycan', .58, 3.95, 0, rot=1.6)
+    prop('WetFloorSign_01', 1.0, 1.2, 0, rot=.6)
+    prop('korean_fire_extinguisher_01', 4.05, 1.3, 0, rot=-math.pi / 2)
+    for y in (2.0, 5.0): prop('mounted_fluorescent_lights', 2.25, y, GF - .01)
+    GPOS['base'] = (2.25, 2.8, 0.)
+    z['lights'].append(key_light('base'))
+    office_ghost('base', 2.25, 2.8, 0.); clipboard_for('base'); ROOMS['base'] = z
+
+def shop_room():
+    """Marketing: the brick grocer Álvaro picked, narrower: the table at the window with the tins and the
+    camera, the chalkboard with the offer, shelves filled at random, the counter with the till at the back."""
+    x0, x1, yb = 4.3, 8.5, SHOP_BACK
+    z = room('shop', x0, x1, 0, yb, 0, GF, M['tile'], power=240)
+    box('backS', x0, x1, yb, yb + .12, 0, GF, M['brick'], c='story')
+    for xx in (x0, x1): box(f'partS{xx}', xx - .05, xx + .05, 0, yb, 0, GF, M['brick'], c='story')
+    gx, gy = 5.9, 2.5
+    desk(gx, gy - .95, 0, 2.0, .9, top=M['white'])
+    prop('long_life_food', gx + .05, gy - 1.08, DESK, rot=.12, s=1.1)
+    prop('russian_food_cans_01', gx + .62, gy - 1.0, DESK, rot=-.3, s=1.5)
+    prop('Camera_01', gx - .7, gy - 1.1, DESK, rot=.9, s=1.1)
+    prop('standing_chalkboard_01', 7.95, 3.1, 0, rot=0)
+    for word, zt, size in (('-20 %', 1.13, .2), ('CONSERVAS', .9, .1)):   # chalked on its slanted face
+        t = text(word, 7.95, 3.1 - .38 * (1 - zt / 1.51) - .03, zt, size, M['chalk'], depth=.002)
+        t.rotation_euler.x = math.pi / 2 - math.atan(.38 / 1.51)
+    for k, sx in enumerate((4.95, 6.05)):
+        prop('wooden_display_shelves_01', sx, yb - .2, 0, rot=math.pi)
+        fill(sx, yb - .2, math.pi, (.02, .42, .82, 1.22), 1.0, 20 + k, PANTRY, empty=.06)
+        if k % 2 == 0: prop('wine_bottles_01', sx + .3, yb - .2, 1.56, rot=math.pi, s=.8)
+        else: prop('wicker_basket_02', sx, yb - .2, 1.56, rot=.4 + k)
+    counter(6.85, 5.0, 0)
+    prop('CashRegister_01', 6.05, 4.95, .94, rot=math.pi * .9, s=.85)
+    prop('wicker_basket_01', 7.75, 4.85, .94)
+    for k in range(6): prop('lemon', 7.67 + (k % 3) * .07, 4.8 + (k // 3) * .07, 1.0)
+    prop('Barrel_01', 8.05, yb - .45, 0, rot=.3)
+    prop('hanging_picture_frame_03', 5.5, yb - .02, 2.45)
+    for ddx in (-.65, .65): prop('hanging_industrial_lamp', gx + ddx, gy - .95, GF - .01)
+    GPOS['redes'] = (gx, gy, 0.)
+    z['lights'].append(key_light('redes'))
+    office_ghost('redes', gx, gy, 0.); ROOMS['redes'] = z
 def louvered(name, color, scale=40.):
     return ribbed(name, color, scale=scale, axis='Z', metal=0., rough=.6)
 
@@ -65,7 +175,7 @@ def house():
     # Glass and frames.
     for (i, x, (x0, x1, c0, c1)) in ups:
         agent = abs(x - xb) < .01
-        glazing(Bb, x0, x1, -.15, c0, c1, splits=() if agent else ((x0 + x1) / 2,))
+        glazing(Bb, x0, x1, -.15, c0, c1)       # clean glass, no mullion (Álvaro, 2026-12-29)
         # Stone or plaster surround, the sill and the lintel.
         Bb.box(x0 - .16, x0, -.36, -.3, c0, c1 + .16, trim); Bb.box(x1, x1 + .16, -.36, -.3, c0, c1 + .16, trim)
         Bb.box(x0 - .16, x1 + .16, -.38, -.3, c1, c1 + .2, trim)
@@ -74,16 +184,10 @@ def house():
         Bb.box(x0 - .16 - sw, x0 - .16, -.4, -.36, c0 + .05, c1 - .02, shut)
         Bb.box(x1 + .16, x1 + .16 + sw, -.4, -.36, c0 + .05, c1 - .02, shut)
         if c0 - fl(i) < .1:
-            # An iron balcony on a stone slab.
-            Bb.box(x0 - .35, x1 + .35, -.95, -.3, fl(i) - .12, fl(i) + .02, trim)
-            railing(Bb, x0 - .3, x1 + .3, -.9, fl(i) + .02, h=1.0, step=.11)
-            Bb.box(x0 - .33, x0 - .3, -.9, -.3, fl(i) + .02, fl(i) + 1.02, M['steel']); Bb.box(x1 + .3, x1 + .33, -.9, -.3, fl(i) + .02, fl(i) + 1.02, M['steel'])
-            prop('planter_pot_clay', x1 + .05, -.65, fl(i) + .02, s=.9)
+            # A stone sill at the floor, no railing in front of the glass (Álvaro, 2026-12-29).
+            Bb.box(x0 - .2, x1 + .2, -.5, -.3, fl(i) - .12, fl(i) + .02, trim)
         else:
             Bb.box(x0 - .1, x1 + .1, -.42, -.3, c0 - .08, c0, trim)
-            # A window grille, as on a village house.
-            if not agent:
-              for k in range(6): Bb.box(x0 + (k + .5) * (x1 - x0) / 6 - .01, x0 + (k + .5) * (x1 - x0) / 6 + .01, -.24, -.22, c0, c1, M['steel'])
         if STYLE == 'c' and not agent:
             # A wooden roll blind hanging outside, half down.
             Bb.box(x0 - .02, x1 + .02, -.44, -.4, c1 - (c1 - c0) * .38, c1, louvered('blind', '#8a6a46', 60.))
@@ -127,40 +231,15 @@ def house():
     door = Dd.done(); door.location = (portal_[1], -.15, 0); PORTAL['door'] = door
     text('14', 9.7, -.32, 3.25, .24, M['brass'])
     Bb.done()
-    # Inside: every room lit, every agent there.
-    for i, z0, zc, depth in ((0, 0, GF, 5.6), (1, fl(1), ceil(1), 4.6), (2, fl(2), ceil(2), 4.6)):
-        for key, (x0, x1) in (('A', A), ('B', B_)):
-            if i == 0: x0, x1 = ((.3, 4.2) if key == 'A' else (4.3, 8.5))
-            fm = M['concrete'] if (i, key) == (0, 'A') else (M['terracotta'] if i == 0 else M['floor_oak'])
-            z = room(f'r{i}{key}', x0, x1, 0, depth, z0, zc, fm, power=220)
-            for ld, p in z['lights']: ld.energy = p
-            ROOMS[GHOST_OF[(i, key)]] = z
-            wm = M['green_wall'] if (i, key) == (2, 'B') else (M['brick'] if i == 0 else M['white_wall'])
-            box(f'back{i}{key}', x0, x1, depth, depth + .12, z0, zc, wm, c='story')
-            for xx in (x0, x1): box(f'part{i}{key}{xx}', xx - .05, xx + .05, 0, depth, z0, zc, M['wall'], c='story')
-            g = GHOST_OF[(i, key)]; cx = (x0 + x1) / 2
-            if i == 0 and key == 'A':
-                for k, sx in enumerate((x0 + .9, x0 + 2.4)): prop('steel_frame_shelves_01', sx, depth - .45, z0)
-                for k in range(3): prop('cardboard_box_01', x1 - .7, 1.4 + k * .1, z0 + k * .38, rot=k * .4)
-                ghost_at(g, cx - .2, 2.4, z0 + .5)
-            elif i == 0:
-                prop('wooden_display_shelves_01', x0 + 1.0, depth - .4, z0); prop('wooden_display_shelves_01', x1 - 1.0, depth - .4, z0)
-                counter(cx, 2.0, z0)
-                ghost_at(g, cx, 2.9, z0 + .25)
-            else:
-                desk(cx + .5, 2.9, z0, 1.6, .75)
-                monitor(cx + .2, 2.95, z0 + DESK, rot=math.pi)
-                desk_lamp(cx + 1.05, 3.0, z0 + DESK, rot=math.pi)
-                prop('potted_plant_02', x1 - .5, depth - .6, z0, s=1.1)
-                prop('hanging_picture_frame_02', cx + .6, depth - .02, z0 + 1.6)
-                ghost_at(g, cx - (.1 if key == 'B' else .45), 1.7, z0 + .65)
+    # Inside: every room lit, every agent there. The two agents' offices and the shop and warehouse are the rooms
+    # Álvaro picked on 2026-12-27, the same furniture and the agent in the same place (Álvaro, 2026-12-29).
+    furnish()
     # The hall behind the street door.
     plane('hall', [(9.0, .6, 0), (10.4, .6, 0), (10.4, .6, 3.0), (9.0, .6, 3.0)], M['lit'][0], c='story')
     # The agents fully there, without their appearing flash.
     for name, ms in GMAT.items():
         for m in ms: m.node_tree.nodes['appear'].inputs[0].default_value = 1
     for gd in GLOW.values(): gd.energy = 0
-    for name, r in GH.items(): r.rotation_euler.z = .2
 
 sc = reset()
 materials()
@@ -177,6 +256,85 @@ for g in ('secretaria', 'finanzas'):
     t = GH[g].matrix_world @ Vector((0, 0, .5))
     views[f'zoom-{g}'] = dict(target=t, az=.08, el=.05, lens=35, f=2.2, dist=dist_for(GHOST_H, .5, 35), sx=.54, sy=.5)
 if opt('--views'): views = {k: v for k, v in views.items() if k in opt('--views').split(',')}
+if '--film' in ARGS:
+    # The site's whole film in this house (Álvaro, 2026-12-29), beside the old one: out/casa/<cut>/, shown at
+    # /?casa once exported (python3 render/export.py casa/<cut>). Same beats, frames and frames.json as scene.py.
+    owner()
+    def owner_path(p):
+        if p > .03: return None
+        inside, step, away = Vector((9.7, .5, 0)), Vector((9.75, -1.0, 0)), Vector((27.0, -1.0, 0))
+        if p < .007:
+            a = smooth(p, (.0015, .007)); return inside.lerp(step, a), 0., 1.5 * a
+        b = (p - .007) / .023
+        return step.lerp(away, b), math.pi / 2 * smooth(p, (.006, .0095)), 1.5 + 17.3 * b
+    def keys():
+        D_ = VARIANT == 'desktop'
+        k = []
+        hero = dict(target=Vector((W * .5, 0, 5.9)), el=-.29, dist=15.5, lens=16 if D_ else 17, f=16, sx=.5, sy=.66 if D_ else .7)
+        eye = hero['target'] + Vector((math.sin(.37) * math.cos(-.29), -math.cos(.37) * math.cos(-.29), math.sin(-.29))) * 15.5
+        k.append((0, aim(eye, Vector((9.7, -.1, 1.5)), 3.4)))
+        k.append((.006, aim(eye, Vector((9.9, -.8, 1.25)), 3.8)))
+        k.append((.013, aim(eye, Vector((11.2, -.6, 1.7)), 5.6)))
+        k.append((.021, aim(eye, Vector((8.0, 0, 3.0)), 9.)))
+        k.append((.034, aim(eye, Vector((W * .5, 0, 5.0)), 12.5)))
+        k.append((HERO_END, {**hero, 'az': .33, 'dist': 14.8}))
+        lens = 35 if D_ else 30
+        for n, g in enumerate(STORY):
+            t = body(g)
+            v = dict(target=t, el=.05, lens=lens, f=2.2, dist=dist_for(GHOST_H, .5 if D_ else .3, lens), sx=.54 if D_ else .5, sy=.5 if D_ else .45)
+            if n > 0:
+                a = body(STORY[n - 1])
+                k.append((BEATS[n]['s'] + TRAVEL * .5, dict(target=(a + t) / 2, az=.03, el=.07, lens=lens, f=8, dist=dist_for(max(abs(a.z - t.z), abs(a.x - t.x)) + 3.4, .9, lens), sx=.5, sy=.5)))
+            else:
+                k.append((BEATS[0]['s'] + TRAVEL * .45, dict(target=t + Vector((0, 0, -1.5)), az=.12, el=-.1, lens=lens, f=8, dist=dist_for(9, .9, lens), sx=.5, sy=.5)))
+            k.append((BEATS[n]['a'], {**v, 'az': -.08}))
+            k.append((BEATS[n]['e'], {**v, 'az': .16}))
+        k.append((FINAL[0], dict(target=Vector((W * .5, 0, 5.5)), az=.25, el=.45, lens=lens, f=8, dist=dist_for(12, .9, lens), sx=.5, sy=.5)))
+        # Higher and closer than scene.py's: this house is lower, and the block across the street hid it.
+        wide = dict(target=Vector((W * .5, 2, 3)), el=.62 if D_ else .68, lens=24 if D_ else 26, f=16, dist=55 if D_ else 80, sx=.5, sy=.6 if D_ else .55)
+        k.append((FINAL[1], {**wide, 'az': -.35}))
+        k.append((1, {**wide, 'az': -.5}))
+        return k
+    for g in STORY: ZONE[g] = ROOMS[g]
+    # The two agents the camera doesn't visit appear with their floor's agent and light up when it is done.
+    MATE = {'productor': 0, 'incorporacion': 1}
+    _apply = apply
+    def apply(p):
+        _apply(p)
+        on = lit_at(p)
+        for g, n in MATE.items():
+            off, here = smooth(p, lights_off(n)), smooth(p, appear(n))
+            k = max(1 - .94 * off, .06 + .16 * here) + .78 * on[n]
+            for m in GMAT[g]: m.node_tree.nodes['appear'].inputs['Fac'].default_value = here
+            GLOW[g].energy = 220 * math.sin(math.pi * here)
+            for ld, base in ROOMS[g]['lights']: ld.energy = base * k
+            for em, base in ROOMS[g]['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = base * k
+            r = GH[g]; r['z0'] = r.get('z0', r.location.z)
+            r.location.z = r['z0'] + math.sin(p * 60 + n * 2.3) * .035 - .3 * (1 - here)
+        bpy.context.view_layer.update()
+    for name in STORY: GH[name].rotation_euler.z = TURN[name]
+    KEYS = keys()
+    OUT = f'{HERE}/out/casa/{VARIANT}'; os.makedirs(OUT, exist_ok=True)
+    if opt('--still') is not None:
+        for p in opt('--still').split(','):
+            apply(float(p)); sc.render.filepath = f'{OUT}/still-{p}.png'
+            bpy.ops.render.render(write_still=True)
+        sys.exit(0)
+    PS = samples()
+    a, b = (int(x) for x in opt('--frames', f'0:{len(PS)}').split(':'))
+    meta_path = f'{OUT}/frames.json'
+    meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
+    meta.update({'w': sc.render.resolution_x, 'h': sc.render.resolution_y, 'p': PS})
+    meta['spots'] = (meta.get('spots', []) + [None] * len(PS))[:len(PS)]
+    for n in range(a, min(b, len(PS))):
+        apply(PS[n])
+        meta['spots'][n] = spots_now()
+        sc.render.filepath = f'{OUT}/f{n:03d}.png'
+        if not os.path.exists(sc.render.filepath) or '--force' in ARGS:
+            bpy.ops.render.render(write_still=True)
+        json.dump(meta, open(meta_path, 'w'))
+        print('FRAME', n, PS[n], flush=True)
+    sys.exit(0)
 if opt('--clip'):
     # A short piece of the film in this house, to try it: the owner opens the street door and walks off to
     # the right; the rooms go dark, an agent appears in each one and its room lights up again; the camera
