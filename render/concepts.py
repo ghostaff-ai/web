@@ -296,21 +296,30 @@ if '--film' in ARGS:
         k.append((1, {**wide, 'az': -.5}))
         return k
     for g in STORY: ZONE[g] = ROOMS[g]
+    # The opening, darker and longer than scene.py's (Álvaro, 2026-12-29): every room goes dark while the
+    # owner walks off, the house stays dark through the wide shot, then the agents appear one after another,
+    # each room barely lit until its agent is done.
+    def lights_off(n): return (.006 + .002 * n, .014 + .002 * n)
+    def appear(n): return (.03 + .004 * n, .04 + .004 * n)
     # The two agents the camera doesn't visit appear with their floor's agent and light up when it is done.
     MATE = {'productor': 0, 'incorporacion': 1}
-    _apply = apply
+    ALL = [(g, n, g) for n, g in enumerate(STORY)] + [(g, n, STORY[n]) for g, n in MATE.items()]
     def apply(p):
-        _apply(p)
+        set_camera(view_at(KEYS, p))
         on = lit_at(p)
-        for g, n in MATE.items():
+        for g, n, _ in ALL:
             off, here = smooth(p, lights_off(n)), smooth(p, appear(n))
-            k = max(1 - .94 * off, .06 + .16 * here) + .78 * on[n]
-            for m in GMAT[g]: m.node_tree.nodes['appear'].inputs['Fac'].default_value = here
+            k = max(1 - .98 * off, .02 + .1 * here) + .88 * on[n]
+            for m in GMAT[g]:
+                m.node_tree.nodes['appear'].inputs['Fac'].default_value = here
+                m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .18 + 3.0 * math.sin(math.pi * here)
             GLOW[g].energy = 220 * math.sin(math.pi * here)
             for ld, base in ROOMS[g]['lights']: ld.energy = base * k
             for em, base in ROOMS[g]['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = base * k
             r = GH[g]; r['z0'] = r.get('z0', r.location.z)
-            r.location.z = r['z0'] + math.sin(p * 60 + n * 2.3) * .035 - .3 * (1 - here)
+            r.location.z = r['z0'] + math.sin(p * 60 + len(g) * 1.7) * .035 - .3 * (1 - here)
+            r.rotation_euler.z = math.sin(p * 37 + len(g)) * .06 + TURN_[g]
+        place_owner(p); place_portal(p)
         bpy.context.view_layer.update()
     for name in STORY: GH[name].rotation_euler.z = TURN[name]
     KEYS = keys()
