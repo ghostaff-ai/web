@@ -9,7 +9,7 @@
 // Data Saver on it is a plain block: the hero over the first frame, then the four
 // screens and the phone.
 import Ghost from './Ghost.astro';
-import { t, START, type Lang } from '../i18n/strings';
+import { t, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = t(lang);
@@ -45,9 +45,6 @@ const digits = [...'0123456789'];
     <div class="hero">
       <h1 id="hero-title">{s.hero.title}</h1>
       <div class="beats">{s.hero.beats.map((b) => <p>{b}</p>)}</div>
-      <div class="actions">
-        <a class="pill" href={START[lang]}>{s.cta}</a>
-      </div>
       <p class="hint" aria-hidden="true"><i></i></p>
     </div>
 
@@ -148,10 +145,6 @@ const digits = [...'0123456789'];
   .beats { display: grid; margin: 0 auto 1.6rem; }
   .beats p { font-family: var(--display); font-weight: 700; font-size: clamp(2.1rem, 5vw, 4rem); line-height: 1.04; letter-spacing: -.02em; max-width: 16ch; margin: 0 auto; text-wrap: balance; }
   .live .beats p { grid-area: 1 / 1; transition: opacity .35s ease; }
-  .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .pill { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 0 1.4rem; border-radius: 999px; background: var(--accent); color: #14151c; font-weight: 600; text-decoration: none; text-shadow: none; touch-action: manipulation; }
-  .pill.soft { background: #ffffffd9; color: #14151c; }
-  .pill:hover { filter: brightness(1.06); }
   .hint { display: none; }
   .lines, .spots, .hud, .say, .shade { display: none; }
   .panels { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
