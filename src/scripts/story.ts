@@ -10,6 +10,9 @@
 // none of this runs and the section stays a plain block.
 
 /** Scroll beats (share of the section): the hero, then each floor (travel, hold), then the wide shot. */
+// The section is LONG svh tall (Story.astro); its first OPEN svh of scroll play the opening (p up to HERO_END), slower
+// than the rest, so the owner leaving and the dark house are not gone in a flick (Álvaro, 2026-12-30).
+const LONG = 1350, OPEN = 220;
 const HERO_END = 0.05, TRAVEL = 0.065, HOLD = 0.125, FINAL = [0.82, 0.92] as const;
 
 /** Two cuts of the film: 16:9 for the side layout, 9:16 for the stacked one. */
@@ -149,7 +152,8 @@ export function mountStory(section: HTMLElement) {
 
   function progress() {
     const r = section.getBoundingClientRect();
-    return clamp(-r.top / (section.offsetHeight - innerHeight), 0, 1);
+    const s = clamp(-r.top / (section.offsetHeight - innerHeight), 0, 1), o = OPEN / (LONG - 100);
+    return s < o ? HERO_END * s / o : HERO_END + (1 - HERO_END) * (s - o) / (1 - o);
   }
 
   function draw(p: number) {
