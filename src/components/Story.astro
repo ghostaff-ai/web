@@ -41,11 +41,13 @@ const digits = [...'0123456789'];
     </picture>
     <canvas class="film" aria-hidden="true"></canvas>
     <div class="shade" aria-hidden="true"></div>
+    <button class="play" type="button" aria-label={st.play} data-play={st.play} data-pause={st.pause}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="tri" d="M8 5.5v13l10.5-6.5z" /><path class="bars" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+    </button>
 
     <div class="hero">
       <h1 id="hero-title">{s.hero.title}</h1>
       <div class="beats">{s.hero.beats.map((b) => <p>{b}</p>)}</div>
-      <p class="hint" aria-hidden="true"><i></i></p>
     </div>
 
     <svg class="lines" aria-hidden="true">{floors.map(() => <><line /><circle r="3" /></>)}</svg>
@@ -145,7 +147,6 @@ const digits = [...'0123456789'];
   .beats { display: grid; margin: 0 auto 1.6rem; }
   .beats p { font-family: var(--display); font-weight: 700; font-size: clamp(2.1rem, 5vw, 4rem); line-height: 1.04; letter-spacing: -.02em; max-width: 16ch; margin: 0 auto; text-wrap: balance; }
   .live .beats p { grid-area: 1 / 1; transition: opacity .35s ease; }
-  .hint { display: none; }
   .lines, .spots, .hud, .say, .shade { display: none; }
   .panels { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
   .end { position: relative; font-family: var(--display); font-weight: 700; font-size: clamp(1.9rem, 3.4vw, 2.9rem); line-height: 1.05; text-align: center; margin: 5rem 16px 1.5rem; }
@@ -215,17 +216,19 @@ const digits = [...'0123456789'];
   .acts span + span { background: var(--accent); color: #14151c; }
 
   /* Live: a tall section whose stage sticks while the scroll plays it (src/scripts/story.ts). */
-  .story.live { height: 1350svh; } /* LONG in src/scripts/story.ts */
+  .story.live { height: 1400svh; } /* render/pace.py prints this height */
+  .play { display: none; }
+  .live .play { display: grid; place-items: center; position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 0; width: 52px; height: 52px; border: 0; border-radius: 50%; background: #ffffffe6; color: #14151c; cursor: pointer; box-shadow: 0 6px 24px #0007; z-index: 3; transition: opacity .3s; }
+  .live .play:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .play svg { width: 22px; height: 22px; fill: currentColor; }
+  .play .bars, .play[aria-pressed='true'] .tri { display: none; }
+  .play[aria-pressed='true'] .bars { display: inline; }
   .live .stage { position: sticky; top: 0; height: 100svh; background: #1d2333; }
   .live .poster { height: 100%; }
   .live .poster::after { content: none; }
   .live.playing .poster { visibility: hidden; }
   .live.playing .film { display: block; }
   .live .hero { position: absolute; inset: 150px 0 auto; min-height: 0; padding: 0 20px; }
-  .live .hint { display: grid; justify-items: center; gap: 8px; margin: 28px auto 0; font-size: 14px; color: #ffffffb3; }
-  .hint i { width: 2px; height: 30px; border-radius: 2px; background: #ffffff33; overflow: hidden; position: relative; }
-  .hint i::after { content: ''; position: absolute; inset: 0; background: #fff; animation: drop 1.8s ease-in-out infinite; }
-  @keyframes drop { from { translate: 0 -100%; } to { translate: 0 100%; } }
 
   .live .shade { display: block; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(180deg, #0c0d13e6 0, #0c0d13a6 24%, #0c0d1300 44%); }
   .live.side .shade { background: linear-gradient(90deg, #0c0d13d9 0, #0c0d138c 27%, #0c0d1300 50%, #0c0d1300 66%, #0c0d1359); }

@@ -10,15 +10,13 @@
 // none of this runs and the section stays a plain block.
 
 /** Scroll beats (share of the section): the hero, then each floor (travel, hold), then the wide shot. */
-// The section is LONG svh tall (Story.astro); its first OPEN svh of scroll play the opening (p up to HERO_END), slower
-// than the rest, so the owner leaving and the dark house are not gone in a flick (Álvaro, 2026-12-30).
-const LONG = 1350, OPEN = 220;
 const HERO_END = 0.05, TRAVEL = 0.065, HOLD = 0.125, FINAL = [0.82, 0.92] as const;
 
 /** Two cuts of the film: 16:9 for the side layout, 9:16 for the stacked one. */
 type Cut = 'desktop' | 'mobile';
 /** frames.json: each frame's scroll position, its size, and where each agent's spot is on it (0 to 1). */
-interface Meta { p: number[]; w: number; h: number; spots: ([number, number] | null)[][] }
+// pace (render/pace.py): each frame's share of the scroll, so the film moves at one speed; without it, p itself.
+interface Meta { p: number[]; pace?: number[]; w: number; h: number; spots: ([number, number] | null)[][] }
 interface Film { meta: Meta | null; imgs: HTMLImageElement[]; ok: boolean[] }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -150,10 +148,21 @@ export function mountStory(section: HTMLElement) {
     panelX = W - pad - 320;
   }
 
+  /** How far through the section the scroll is, 0 to 1. */
   function progress() {
     const r = section.getBoundingClientRect();
-    const s = clamp(-r.top / (section.offsetHeight - innerHeight), 0, 1), o = OPEN / (LONG - 100);
-    return s < o ? HERO_END * s / o : HERO_END + (1 - HERO_END) * (s - o) / (1 - o);
+    return clamp(-r.top / (section.offsetHeight - innerHeight), 0, 1);
+  }
+
+  /** The film's p at scroll share s, through the cut's pace. */
+  function pAt(s: number) {
+    const m = films[cutNow()]?.meta;
+    if (!m?.pace) return s;
+    const { pace, p } = m;
+    let lo = 0, hi = pace.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pace[mid] <= s) lo = mid; else hi = mid; }
+    const span = pace[hi] - pace[lo];
+    return p[lo] + (span > 0 ? (s - pace[lo]) / span : 0) * (p[hi] - p[lo]);
   }
 
   function draw(p: number) {
@@ -216,16 +225,49 @@ export function mountStory(section: HTMLElement) {
     phone.style.visibility = ph ? 'visible' : 'hidden';
   }
 
-  // The scroll sets the target; the picture follows it with a little easing.
-  let target = 0, shown = 0, raf = 0;
-  const tick = () => {
-    shown += (target - shown) * 0.14;
-    if (Math.abs(target - shown) < 0.0004) shown = target;
-    draw(shown);
-    raf = shown === target ? 0 : requestAnimationFrame(tick);
+  // The scroll sets the target; the picture follows it with a little easing, the same at 60 Hz and 120 Hz.
+  let target = 0, shown = 0, raf = 0, last = 0;
+  const tick = (now: number) => {
+    const dt = last ? Math.min(now - last, 100) : 16;
+    last = now;
+    shown += (target - shown) * (1 - Math.exp(-dt / 90));
+    if (Math.abs(target - shown) < 0.00005) shown = target;
+    draw(pAt(shown));
+    if (shown === target) { raf = 0; last = 0; } else raf = requestAnimationFrame(tick);
   };
   const onScroll = () => { target = progress(); if (!raf) raf = requestAnimationFrame(tick); };
-  const refresh = () => draw(shown);
+  const refresh = () => draw(pAt(shown));
+
+  // The play button scrolls the section at one steady speed; any wheel, touch or key of the visitor's stops it.
+  const playBtn = section.querySelector<HTMLButtonElement>('.play')!;
+  const SECONDS = 70;
+  let playing = 0, from = 0, pos = 0;
+  const setPlaying = (on: boolean) => {
+    playBtn.setAttribute('aria-pressed', String(on));
+    playBtn.setAttribute('aria-label', (on ? playBtn.dataset.pause : playBtn.dataset.play)!);
+    if (!on) { cancelAnimationFrame(playing); playing = 0; }
+  };
+  const roll = (now: number) => {
+    const top = section.offsetTop, span = section.offsetHeight - innerHeight;
+    if (!from) from = now;
+    // Its own position, not scrollY: the browser rounds scrollY, which would lose most of a step at 120 Hz.
+    pos += (span / SECONDS) * Math.min(now - from, 100) / 1000;
+    from = now;
+    scrollTo(0, Math.min(pos, top + span));
+    if (pos >= top + span) { setPlaying(false); return; }
+    playing = requestAnimationFrame(roll);
+  };
+  playBtn.addEventListener('click', () => {
+    if (playing) { setPlaying(false); return; }
+    const top = section.offsetTop, span = section.offsetHeight - innerHeight;
+    if (scrollY < top || scrollY >= top + span - 2) scrollTo(0, top);
+    pos = scrollY;
+    from = 0;
+    setPlaying(true);
+    playing = requestAnimationFrame(roll);
+  });
+  for (const e of ['wheel', 'touchstart', 'keydown'] as const)
+    addEventListener(e, (ev) => { if (playing && !(e === 'keydown' && (ev.target as Element) === playBtn)) setPlaying(false); }, { passive: true });
 
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', () => { measure(); load(cutNow()); refresh(); onScroll(); });
@@ -233,6 +275,6 @@ export function mountStory(section: HTMLElement) {
   load(cutNow());
   setFloor(0);
   target = shown = progress();
-  draw(shown);
+  refresh();
   document.fonts?.ready.then(() => { measure(); refresh(); });
 }

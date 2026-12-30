@@ -18,6 +18,8 @@ const es = {
   // Blender (docs/story.md): a Monday evening, after closing, one agent per room, each with its screen.
   story: {
     label: 'Un lunes en una tienda con Ghostaff',
+    play: 'Reproducir',
+    pause: 'Pausar',
     picture:
       'Un edificio de tres plantas en una esquina de barrio al anochecer: abajo una tienda y su almacén, arriba dos plantas de oficina. En cada sitio un fantasma de Ghostaff trabaja: cuadra las cuentas del mes, ordena el correo, prepara una oferta y cuenta el stock.',
     working: 'Trabajando',
@@ -248,6 +250,8 @@ const en: Strings = {
   },
   story: {
     label: 'A Monday in a shop with Ghostaff',
+    play: 'Play',
+    pause: 'Pause',
     picture:
       'A three-storey building on a neighbourhood corner at dusk: a shop and its warehouse downstairs, two office floors above. In each one a Ghostaff ghost is at work: balancing the month’s accounts, sorting the mail, preparing an offer and counting the stock.',
     working: 'Working',

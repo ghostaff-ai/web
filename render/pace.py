@@ -1,0 +1,29 @@
+"""Paces the scroll so the film moves at one speed: python3 render/pace.py <cut dir under render/out>.
+
+Measures how much the picture changes between frames and gives each step of the scroll at least its share of p
+(so holds, where the panels type, keep their length) and more where the camera moves fast, so no move takes
+more than the median change per unit of scroll. Writes `pace` (each frame's scroll position, 0 to 1) into
+frames.json, and prints how tall the section must be for that, in svh (Story.astro). Then render/export.py.
+The camera eases in and out of every key, so without this it goes and stops in waves and whips between rooms,
+which made Álvaro dizzy (2026-12-30). Needs Pillow and numpy.
+"""
+import json, os, sys
+
+import numpy as np
+from PIL import Image
+
+HOLD_SVH = 900  # svh of scroll per unit of p where the picture is still: the section's former pace
+
+d = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'out', sys.argv[1])
+meta = json.load(open(os.path.join(d, 'frames.json')))
+p = np.array(meta['p'])
+im = [np.asarray(Image.open(os.path.join(d, f'f{i:03d}.png')).convert('L').resize((160, 90)), dtype=float)
+      for i in range(len(p))]
+change = np.array([np.abs(b - a).mean() for a, b in zip(im, im[1:])])
+change = np.convolve(change, np.ones(5) / 5, 'same')    # one step's noise is not a move
+dp = np.diff(p)
+speed = np.median(change / dp)
+w = np.maximum(dp, change / speed)
+meta['pace'] = [round(x, 5) for x in np.concatenate([[0], np.cumsum(w)]) / w.sum()]
+json.dump(meta, open(os.path.join(d, 'frames.json'), 'w'))
+print(sys.argv[1], 'section', round(100 + HOLD_SVH * w.sum()), 'svh')
