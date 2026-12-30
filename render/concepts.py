@@ -300,7 +300,7 @@ if '--film' in ARGS:
         k.append((HERO_END, {**hero, 'az': .33, 'dist': 14.8}))
         lens = 35 if D_ else 30
         if CAM_PATH != 'actual':
-            return start_keys(k, D_, lens) + calmer_keys(D_, lens)
+            return start_keys(k, D_, lens, eye) + calmer_keys(D_, lens)
         for n, g in enumerate(STORY):
             t = body(g)
             v = dict(target=t, el=.05, lens=lens, f=2.2, dist=dist_for(GHOST_H, .5 if D_ else .3, lens), sx=.54 if D_ else .5, sy=.5 if D_ else .45)
@@ -325,23 +325,37 @@ if '--film' in ARGS:
     # --start / --end (grua only): how the film gets from the owner at the door to the first agent, and from
     # the last agent to the end, for Álvaro to pick (2026-12-30). actual is what grua does today.
     START, END = opt('--start', 'actual'), opt('--end', 'actual')
-    def start_keys(k, D_, lens):
+    def start_keys(k, D_, lens, eye):
         if START == 'actual': return k
         k = [kv for kv in k if kv[0] < .02]
         near = lambda t, size, **o: dict(target=t, az=o.get('az', .02), el=o.get('el', .05), lens=lens, f=o.get('f', 5),
                                          dist=dist_for(size, .9, lens), sx=.5, sy=o.get('sy', .5))
-        tf = body(STORY[0]); x = lambda u: 9.8 + (tf.x - 9.8) * u
-        if START == 'subir':
-            # From the door the camera rises up the front, past the shop and the first floor, to Contabilidad.
-            k.append((.021, near(Vector((x(.2), 0, 2.2)), 5.5, el=.02)))
-            k.append((.034, near(Vector((x(.6), 1, fl(1) + 1.2)), 5.0)))
-            k.append((HERO_END, near(Vector((x(.9), 1.8, fl(2) + .4)), 4.2)))
-        elif START == 'media':
-            # Back only as far as the column of windows above the door, then up to Contabilidad.
-            k.append((.021, near(Vector((x(.4), 0, 3.2)), 7.5, el=.02)))
-            k.append((.034, near(Vector((x(.6), 0, 4.6)), 9.0)))
-            k.append((HERO_END, near(Vector((x(.7), 0, 5.2)), 8.6)))
+        # Each one shows the whole house, dark, while every room lights up at once (.03 to .04, appear()),
+        # then goes in to Contabilidad's window (Álvaro, 2026-12-30).
+        whole = aim(eye, Vector((W * .5, 0, 5.0)), 12.5)
+        if START == 'quieto':
+            # Back to the house, still while it lights up, then in.
+            k += [(.023, whole), (.044, whole)]
+        elif START == 'frontal':
+            # The same, the house straight on from across the street, then straight in to the window.
+            front = dict(target=Vector((W * .5, 0, 5.2)), az=0., el=.03, lens=24, f=11, dist=dist_for(11.5, .9, 24), sx=.5, sy=.5)
+            k += [(.023, front), (.044, {**front, 'dist': front['dist'] * .98})]
+        elif START == 'empuje':
+            # Back to the house, then one slow push that starts as it lights up and ends in the window.
+            k += [(.023, whole)]
         return k
+    ARRIBA = []
+    def arriba_at(p):
+        """The way up at the end as one curve (Catmull-Rom) through ARRIBA, eased once from start to end."""
+        u = ease(min(1, max(0, (p - BEATS[-1]['e']) / (FINAL[1] - BEATS[-1]['e'])))) * (len(ARRIBA) - 1)
+        i = min(int(u), len(ARRIBA) - 2); t = u - i
+        P = [ARRIBA[max(0, min(len(ARRIBA) - 1, j))] for j in (i - 1, i, i + 1, i + 2)]
+        cr = lambda a, b, c, d: .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+        out = {}
+        for key in ('az', 'el', 'lens', 'sx', 'sy'): out[key] = cr(*(v[key] for v in P))
+        for key in ('dist', 'f'): out[key] = math.exp(cr(*(math.log(v[key]) for v in P)))
+        out['target'] = Vector([cr(*(v['target'][n] for v in P)) for n in range(3)])
+        return out
     def calmer_keys(D_, lens):
         k = []
         share = {'grua': .5 if D_ else .3, 'media': .26 if D_ else .17}.get(CAM_PATH)
@@ -364,9 +378,13 @@ if '--film' in ARGS:
             k.append((1, {**front, 'az': -.04, 'dist': front['dist'] * 1.08}))
         elif END == 'arriba':
             # Up the front past every lit window to the roof, then over the street.
-            k.append((FINAL[0] + .02, dict(target=Vector((5.5, 1, fl(1) + 1)), az=.03, el=.08, lens=lens, f=5, dist=dist_for(6, .9, lens), sx=.5, sy=.5)))
-            k.append((FINAL[0] + .05, dict(target=Vector((W * .5, 0, TOP + 1)), az=-.05, el=.3, lens=lens, f=8, dist=dist_for(9, .9, lens), sx=.5, sy=.5)))
-            k.append((1, {**wide, 'az': -.4}))
+            # One move without a stop (Álvaro, 2026-12-30): arriba_at() runs it through these points.
+            ARRIBA[:] = [k[-1][1],
+                         dict(target=Vector((5.5, 1, fl(1) + 1)), az=.03, el=.08, lens=lens, f=5, dist=dist_for(6, .9, lens), sx=.5, sy=.5),
+                         dict(target=Vector((W * .5, 0, TOP + 1)), az=-.05, el=.3, lens=lens, f=8, dist=dist_for(9, .9, lens), sx=.5, sy=.5),
+                         {**wide, 'az': -.35}]
+            k.append((FINAL[1], ARRIBA[-1]))
+            k.append((1, ARRIBA[-1]))
         else:
             k.append((FINAL[0] + .02, dict(target=Vector((W * .5, 0, 5.5)), az=.15, el=.3, lens=lens, f=8, dist=dist_for(12, .9, lens), sx=.5, sy=.5)))
             k.append((1, {**wide, 'az': -.4}))
@@ -381,7 +399,7 @@ if '--film' in ARGS:
     MATE = {'productor': 0, 'incorporacion': 1}
     ALL = [(g, n, g) for n, g in enumerate(STORY)] + [(g, n, STORY[n]) for g, n in MATE.items()]
     def apply(p):
-        set_camera(view_at(KEYS, p))
+        set_camera(arriba_at(p) if ARRIBA and BEATS[-1]['e'] < p < FINAL[1] else view_at(KEYS, p))
         on = lit_at(p)
         for g, n, _ in ALL:
             here = smooth(p, appear(n))
