@@ -300,7 +300,7 @@ if '--film' in ARGS:
         k.append((HERO_END, {**hero, 'az': .33, 'dist': 14.8}))
         lens = 35 if D_ else 30
         if CAM_PATH != 'actual':
-            return k + calmer_keys(D_, lens)
+            return start_keys(k, D_, lens) + calmer_keys(D_, lens)
         for n, g in enumerate(STORY):
             t = body(g)
             v = dict(target=t, el=.05, lens=lens, f=2.2, dist=dist_for(GHOST_H, .5 if D_ else .3, lens), sx=.54 if D_ else .5, sy=.5 if D_ else .45)
@@ -322,6 +322,26 @@ if '--film' in ARGS:
     # window to window; media: the same slide, further back, the window and some front in frame; fachada:
     # the whole front stays in frame and the camera only leans toward each room.
     CAM_PATH = opt('--cam', 'actual')
+    # --start / --end (grua only): how the film gets from the owner at the door to the first agent, and from
+    # the last agent to the end, for Álvaro to pick (2026-12-30). actual is what grua does today.
+    START, END = opt('--start', 'actual'), opt('--end', 'actual')
+    def start_keys(k, D_, lens):
+        if START == 'actual': return k
+        k = [kv for kv in k if kv[0] < .02]
+        near = lambda t, size, **o: dict(target=t, az=o.get('az', .02), el=o.get('el', .05), lens=lens, f=o.get('f', 5),
+                                         dist=dist_for(size, .9, lens), sx=.5, sy=o.get('sy', .5))
+        tf = body(STORY[0]); x = lambda u: 9.8 + (tf.x - 9.8) * u
+        if START == 'subir':
+            # From the door the camera rises up the front, past the shop and the first floor, to Contabilidad.
+            k.append((.021, near(Vector((x(.2), 0, 2.2)), 5.5, el=.02)))
+            k.append((.034, near(Vector((x(.6), 1, fl(1) + 1.2)), 5.0)))
+            k.append((HERO_END, near(Vector((x(.9), 1.8, fl(2) + .4)), 4.2)))
+        elif START == 'media':
+            # Back only as far as the column of windows above the door, then up to Contabilidad.
+            k.append((.021, near(Vector((x(.4), 0, 3.2)), 7.5, el=.02)))
+            k.append((.034, near(Vector((x(.6), 0, 4.6)), 9.0)))
+            k.append((HERO_END, near(Vector((x(.7), 0, 5.2)), 8.6)))
+        return k
     def calmer_keys(D_, lens):
         k = []
         share = {'grua': .5 if D_ else .3, 'media': .26 if D_ else .17}.get(CAM_PATH)
@@ -336,9 +356,20 @@ if '--film' in ARGS:
             # Still while the agent works: a slow drift, no orbit.
             k.append((BEATS[n]['a'], {**v, 'az': .02}))
             k.append((BEATS[n]['e'], {**v, 'az': .05}))
-        k.append((FINAL[0] + .02, dict(target=Vector((W * .5, 0, 5.5)), az=.15, el=.3, lens=lens, f=8, dist=dist_for(12, .9, lens), sx=.5, sy=.5)))
         wide = dict(target=Vector((W * .5, 2, 3)), el=.62 if D_ else .68, lens=24 if D_ else 26, f=16, dist=55 if D_ else 80, sx=.5, sy=.6 if D_ else .55)
-        k.append((1, {**wide, 'az': -.4}))
+        front = dict(target=Vector((W * .5, 0, 5.0)), el=.04, lens=24, f=8, dist=dist_for(11.5, .9, 24), sx=.5, sy=.5)
+        if END == 'atras':
+            # Straight back from the warehouse to the whole front, at the street's height, and it stays there.
+            k.append((FINAL[0] + .04, {**front, 'az': .04}))
+            k.append((1, {**front, 'az': -.04, 'dist': front['dist'] * 1.08}))
+        elif END == 'arriba':
+            # Up the front past every lit window to the roof, then over the street.
+            k.append((FINAL[0] + .02, dict(target=Vector((5.5, 1, fl(1) + 1)), az=.03, el=.08, lens=lens, f=5, dist=dist_for(6, .9, lens), sx=.5, sy=.5)))
+            k.append((FINAL[0] + .05, dict(target=Vector((W * .5, 0, TOP + 1)), az=-.05, el=.3, lens=lens, f=8, dist=dist_for(9, .9, lens), sx=.5, sy=.5)))
+            k.append((1, {**wide, 'az': -.4}))
+        else:
+            k.append((FINAL[0] + .02, dict(target=Vector((W * .5, 0, 5.5)), az=.15, el=.3, lens=lens, f=8, dist=dist_for(12, .9, lens), sx=.5, sy=.5)))
+            k.append((1, {**wide, 'az': -.4}))
         return k
     for g in STORY: ZONE[g] = ROOMS[g]
     # The opening (Álvaro, 2026-12-29): the day is over, only the street door's light is on while the owner
@@ -370,7 +401,7 @@ if '--film' in ARGS:
         bpy.context.view_layer.update()
     for name in STORY: GH[name].rotation_euler.z = TURN[name]
     KEYS = keys()
-    OUT = f'{HERE}/out/casa/{VARIANT}' if CAM_PATH == 'actual' else f'{HERE}/out/cams/{CAM_PATH}/{VARIANT}'; os.makedirs(OUT, exist_ok=True)
+    OUT = f'{HERE}/out/casa/{VARIANT}' if CAM_PATH == 'actual' else f'{HERE}/out/cams/{CAM_PATH}-{START}-{END}/{VARIANT}'; os.makedirs(OUT, exist_ok=True)
     if opt('--still') is not None:
         for p in opt('--still').split(','):
             apply(float(p)); sc.render.filepath = f'{OUT}/still-{p}.png'
