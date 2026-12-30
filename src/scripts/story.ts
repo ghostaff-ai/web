@@ -50,8 +50,10 @@ export function mountStory(section: HTMLElement) {
   // rest, six at a time, so the scroll works from the first second.
   const films: Partial<Record<Cut, Film>> = {};
   const cutNow = (): Cut => (isSide() ? 'desktop' : 'mobile');
-  // ?casa shows the film in the new house (render/concepts.py --film), beside the current one, to compare.
-  const dir = new URLSearchParams(location.search).has('casa') ? '/story/casa' : '/story';
+  // ?casa shows the film in the new house (render/concepts.py --film), beside the current one, to compare;
+  // ?casa&ia opens it with the owner's clip made by Gemini Omni (render/omni.py, render/splice.py).
+  const q = new URLSearchParams(location.search);
+  const dir = q.has('casa') ? (q.has('ia') ? '/story/casa-ia' : '/story/casa') : '/story';
   function load(cut: Cut) {
     if (films[cut]) return;
     const f: Film = (films[cut] = { meta: null, imgs: [], ok: [] });
