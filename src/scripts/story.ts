@@ -52,9 +52,10 @@ export function mountStory(section: HTMLElement) {
   const films: Partial<Record<Cut, Film>> = {};
   const cutNow = (): Cut => (isSide() ? 'desktop' : 'mobile');
   // ?casa shows the film in the new house (render/concepts.py --film), beside the current one, to compare;
-  // ?casa&ia opens it with the owner's clip made by Gemini Omni (render/omni.py, render/splice.py).
+  // ?casa&ia opens it with the owner's clip made by Gemini Omni (render/omni.py, render/splice.py), with
+  // in-between frames (render/tween.py) so a steady scroll doesn't play as a slideshow.
   const q = new URLSearchParams(location.search);
-  const dir = q.has('casa') ? (q.has('ia') ? '/story/casa-ia' : '/story/casa') : '/story';
+  const dir = q.has('casa') ? (q.has('ia') ? '/story/casa-ia-x4' : '/story/casa') : '/story';
   function load(cut: Cut) {
     if (films[cut]) return;
     const f: Film = (films[cut] = { meta: null, imgs: [], ok: [] });
@@ -62,7 +63,7 @@ export function mountStory(section: HTMLElement) {
       .then((r) => r.json() as Promise<Meta>)
       .then((meta) => {
         f.meta = meta;
-        const n = meta.p.length, seen = new Set<number>(), order: number[] = [];
+        const n = meta.p.length, pad = n > 1000 ? 4 : 3, seen = new Set<number>(), order: number[] = [];
         for (const step of [8, 2, 1]) for (let i = 0; i < n; i += step) if (!seen.has(i)) { seen.add(i); order.push(i); }
         let next = 0, busy = 0;
         const pump = () => {
@@ -72,7 +73,7 @@ export function mountStory(section: HTMLElement) {
             im.decoding = 'async';
             im.onload = () => { f.ok[i] = true; busy--; if (films[cutNow()] === f) { refresh(); } pump(); };
             im.onerror = () => { busy--; pump(); };
-            im.src = `${dir}/${cut}/f${String(i).padStart(3, '0')}.webp`;
+            im.src = `${dir}/${cut}/f${String(i).padStart(pad, '0')}.webp`;
             f.imgs[i] = im;
           }
         };
@@ -253,14 +254,15 @@ export function mountStory(section: HTMLElement) {
     // Its own position, not scrollY: the browser rounds scrollY, which would lose most of a step at 120 Hz.
     pos += (span / SECONDS) * Math.min(now - from, 100) / 1000;
     from = now;
-    scrollTo(0, Math.min(pos, top + span));
+    // 'instant': the page's smooth scroll (Base.astro) would restart a glide on every step and never move.
+    scrollTo({ top: Math.min(pos, top + span), behavior: 'instant' });
     if (pos >= top + span) { setPlaying(false); return; }
     playing = requestAnimationFrame(roll);
   };
   playBtn.addEventListener('click', () => {
     if (playing) { setPlaying(false); return; }
     const top = section.offsetTop, span = section.offsetHeight - innerHeight;
-    if (scrollY < top || scrollY >= top + span - 2) scrollTo(0, top);
+    if (scrollY < top || scrollY >= top + span - 2) scrollTo({ top, behavior: 'instant' });
     pos = scrollY;
     from = 0;
     setPlaying(true);
