@@ -299,6 +299,8 @@ if '--film' in ARGS:
         k.append((.034, aim(eye, Vector((W * .5, 0, 5.0)), 12.5)))
         k.append((HERO_END, {**hero, 'az': .33, 'dist': 14.8}))
         lens = 35 if D_ else 30
+        if CAM_PATH != 'actual':
+            return k + calmer_keys(D_, lens)
         for n, g in enumerate(STORY):
             t = body(g)
             v = dict(target=t, el=.05, lens=lens, f=2.2, dist=dist_for(GHOST_H, .5 if D_ else .3, lens), sx=.54 if D_ else .5, sy=.5 if D_ else .45)
@@ -315,11 +317,35 @@ if '--film' in ARGS:
         k.append((FINAL[1], {**wide, 'az': -.35}))
         k.append((1, {**wide, 'az': -.5}))
         return k
+    # --cam: calmer ways from room to room for Álvaro to compare (2026-12-30: «we do more zooms than needed»).
+    # actual: pull back between rooms to show both, then in; grua: the camera stays as close and slides from
+    # window to window; media: the same slide, further back, the window and some front in frame; fachada:
+    # the whole front stays in frame and the camera only leans toward each room.
+    CAM_PATH = opt('--cam', 'actual')
+    def calmer_keys(D_, lens):
+        k = []
+        share = {'grua': .5 if D_ else .3, 'media': .26 if D_ else .17}.get(CAM_PATH)
+        house = Vector((W * .5, 0, 5.2))
+        for n, g in enumerate(STORY):
+            t = body(g)
+            if CAM_PATH == 'fachada':
+                v = dict(target=house.lerp(t, .45), el=.04, lens=lens, f=8, dist=dist_for(8.5 if D_ else 6.5, .9, lens), sx=.5, sy=.5)
+            else:
+                v = dict(target=t, el=.05, lens=lens, f=2.2 if CAM_PATH == 'grua' else 5, dist=dist_for(GHOST_H, share, lens),
+                         sx=.54 if D_ and CAM_PATH == 'grua' else .5, sy=.5 if D_ else .45)
+            # Still while the agent works: a slow drift, no orbit.
+            k.append((BEATS[n]['a'], {**v, 'az': .02}))
+            k.append((BEATS[n]['e'], {**v, 'az': .05}))
+        k.append((FINAL[0] + .02, dict(target=Vector((W * .5, 0, 5.5)), az=.15, el=.3, lens=lens, f=8, dist=dist_for(12, .9, lens), sx=.5, sy=.5)))
+        wide = dict(target=Vector((W * .5, 2, 3)), el=.62 if D_ else .68, lens=24 if D_ else 26, f=16, dist=55 if D_ else 80, sx=.5, sy=.6 if D_ else .55)
+        k.append((1, {**wide, 'az': -.4}))
+        return k
     for g in STORY: ZONE[g] = ROOMS[g]
     # The opening (Álvaro, 2026-12-29): the day is over, only the street door's light is on while the owner
     # leaves, the rooms dim; just before its agent appears a room goes fully dark, for the contrast with the
     # agent's light; then it is dimly lit until the agent is done, as in scene.py.
-    def appear(n): return (.03 + .004 * n, .04 + .004 * n)
+    # Every room lights up at once when the agents appear (Álvaro, 2026-12-30), not one after another.
+    def appear(n): return (.03, .04)
     # The two agents the camera doesn't visit appear with their floor's agent and light up when it is done.
     MATE = {'productor': 0, 'incorporacion': 1}
     ALL = [(g, n, g) for n, g in enumerate(STORY)] + [(g, n, STORY[n]) for g, n in MATE.items()]
@@ -344,7 +370,7 @@ if '--film' in ARGS:
         bpy.context.view_layer.update()
     for name in STORY: GH[name].rotation_euler.z = TURN[name]
     KEYS = keys()
-    OUT = f'{HERE}/out/casa/{VARIANT}'; os.makedirs(OUT, exist_ok=True)
+    OUT = f'{HERE}/out/casa/{VARIANT}' if CAM_PATH == 'actual' else f'{HERE}/out/cams/{CAM_PATH}/{VARIANT}'; os.makedirs(OUT, exist_ok=True)
     if opt('--still') is not None:
         for p in opt('--still').split(','):
             apply(float(p)); sc.render.filepath = f'{OUT}/still-{p}.png'
@@ -356,7 +382,7 @@ if '--film' in ARGS:
     meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
     meta.update({'w': sc.render.resolution_x, 'h': sc.render.resolution_y, 'p': PS})
     meta['spots'] = (meta.get('spots', []) + [None] * len(PS))[:len(PS)]
-    for n in range(a, min(b, len(PS))):
+    for n in range(a, min(b, len(PS)), int(opt('--every', 1))):
         apply(PS[n])
         meta['spots'][n] = spots_now()
         sc.render.filepath = f'{OUT}/f{n:03d}.png'
