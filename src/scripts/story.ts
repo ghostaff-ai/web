@@ -55,7 +55,13 @@ export function mountStory(section: HTMLElement) {
   // ?casa&ia opens it with the owner's clip made by Gemini Omni (render/omni.py, render/splice.py), with
   // in-between frames (render/tween.py) so a steady scroll doesn't play as a slideshow.
   const q = new URLSearchParams(location.search);
-  const dir = q.has('casa') ? (q.has('ia') ? '/story/casa-ia-x4' : '/story/casa') : '/story';
+  // &v= tries how the camera gets from one room to the next, for Álvaro to compare (2026-12-30):
+  // agua: in-between frames (render/tween.py) at one steady pace; antes: the same pace without them;
+  // original: the camera's own speed; corte: a quick fade through black instead of the flight;
+  // fundido: the first room dissolves into the next.
+  const v = q.get('v') ?? 'agua';
+  const steady = v === 'agua' || v === 'antes';
+  const dir = q.has('casa') ? (q.has('ia') ? (v === 'agua' ? '/story/casa-ia-x4' : '/story/casa-ia') : '/story/casa') : '/story';
   function load(cut: Cut) {
     if (films[cut]) return;
     const f: Film = (films[cut] = { meta: null, imgs: [], ok: [] });
@@ -88,7 +94,7 @@ export function mountStory(section: HTMLElement) {
    * once (render/scene.py renders frames densely where things move). Returns where each agent's spot is on
    * the screen, as on that frame.
    */
-  function drawFilm(f: Film, p: number) {
+  function drawFilm(f: Film, p: number, alpha = 1) {
     const { p: P, w, h, spots: at } = f.meta!;
     const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -102,7 +108,9 @@ export function mountStory(section: HTMLElement) {
     // The nearest frame that has loaded stands in for one still on its way.
     let a = k;
     for (let d = 0; d < P.length && !f.ok[a]; d++) a = f.ok[k - d] ? k - d : f.ok[k + d] ? k + d : a;
+    ctx.globalAlpha = alpha;
     if (f.ok[a]) ctx.drawImage(f.imgs[a], ox, oy, w * s, h * s);
+    ctx.globalAlpha = 1;
     return (i: number): [number, number] => {
       const [x, y] = at[a]?.[i] ?? [0.5, 0.5];
       return [ox + x * w * s, oy + y * h * s];
@@ -158,7 +166,7 @@ export function mountStory(section: HTMLElement) {
   /** The film's p at scroll share s, through the cut's pace. */
   function pAt(s: number) {
     const m = films[cutNow()]?.meta;
-    if (!m?.pace) return s;
+    if (!m?.pace || !steady) return s;
     const { pace, p } = m;
     let lo = 0, hi = pace.length - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pace[mid] <= s) lo = mid; else hi = mid; }
@@ -171,7 +179,20 @@ export function mountStory(section: HTMLElement) {
     const f = ready();
     section.classList.toggle('playing', !!f);
     // Until the first frame is in, the lines start from where the agents are in the render's layout.
-    const spotAt = f ? drawFilm(f, p) : () => [W / 2, H / 2] as [number, number];
+    let spotAt = (_: number) => [W / 2, H / 2] as [number, number];
+    const flight = (v === 'corte' || v === 'fundido') ? beats.find((b) => p > b.s && p < b.a) : undefined;
+    if (f && flight) {
+      const u = (p - flight.s) / (flight.a - flight.s);
+      if (v === 'corte') {
+        spotAt = drawFilm(f, u < 0.5 ? flight.s : flight.a);
+        ctx.fillStyle = `rgba(0,0,0,${Math.min(1, (1 - Math.abs(2 * u - 1)) * 1.6)})`;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const e = u * u * (3 - 2 * u);
+        drawFilm(f, flight.s);
+        spotAt = drawFilm(f, flight.a, e);
+      }
+    } else if (f) spotAt = drawFilm(f, p);
     const wide = ramp(p, FINAL[0], FINAL[1]);
 
     // The hero stays through the opening and says what the film shows: the owner leaving, the dark house,
