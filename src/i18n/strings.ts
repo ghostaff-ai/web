@@ -22,29 +22,28 @@ const es = {
     pause: 'Pausar',
     picture:
       'Un edificio de tres plantas en una esquina de barrio al anochecer: abajo una tienda y su almacén, arriba dos plantas de oficina. En cada sitio un fantasma de Ghostaff trabaja: cuadra las cuentas del mes, ordena el correo, prepara una oferta y cuenta el stock.',
-    working: 'Trabajando',
     // One per floor, top to bottom. title: the line beside the screen; did: what the phone lists.
     // What each screen shows (Álvaro, 2026-12-27): the month in numbers, the inbox sorted, the offer, the stock.
     books: {
-      name: 'Contabilidad', time: '19:05', state: 'Hecho', title: 'El mes, al día.',
+      name: 'Contabilidad', title: 'El mes, al día.',
       did: 'Cuentas del mes al día y banco cuadrado',
       // [label, figure, note]: the note only on the wide one
       figs: [['Ingresos', '18.420 €', ''], ['Gastos', '11.035 €', ''], ['Por cobrar', '2.180 €', '3 facturas · recordatorio enviado']],
       bank: 'Banco cuadrado hasta hoy', vat: 'IVA del trimestre: 1.312 € (estimado)',
     },
     desk: {
-      name: 'Administración', time: '19:40', state: 'Hecho', title: 'Correo ordenado.',
+      name: 'Administración', title: 'Correo ordenado.',
       did: '28 correos leídos: 3 esperan tu sí', count: '28', counted: 'correos hoy',
       // [label, how many, share of the day's mail, needs the owner]
       bars: [['Archivados', '20', 71, false], ['Respondidos', '5', 18, false], ['Necesitan tu sí', '3', 11, true]],
     },
     social: {
-      name: 'Marketing', time: '20:15', state: 'Espera tu sí', title: 'Oferta lista.',
+      name: 'Marketing', title: 'Oferta lista.',
       did: 'Oferta de enero lista: espera tu sí', caption: '−20 % en conservas esta semana.', ask: '¿Publicamos?', yes: 'Sí',
       photo: 'Latas de conserva sobre una mesa de la tienda, con un fantasma de Ghostaff detrás.',
     },
     stock: {
-      name: 'Compras', time: '20:50', state: 'Hecho', title: 'Stock al día.',
+      name: 'Compras', title: 'Stock al día.',
       did: 'Stock contado: pedidas 20 cajas de tomate',
       // [product, what is left, share of a full shelf, running short]
       bars: [['Tomate triturado', '4 · pedido', 10, true], ['Atún en aceite', '26', 65, false], ['Aceite de oliva', '14', 35, false], ['Garbanzos', '31', 78, false]],
@@ -254,25 +253,24 @@ const en: Strings = {
     pause: 'Pause',
     picture:
       'A three-storey building on a neighbourhood corner at dusk: a shop and its warehouse downstairs, two office floors above. In each one a Ghostaff ghost is at work: balancing the month’s accounts, sorting the mail, preparing an offer and counting the stock.',
-    working: 'Working',
     books: {
-      name: 'Accounts', time: '19:05', state: 'Done', title: 'The month, up to date.',
+      name: 'Accounts', title: 'The month, up to date.',
       did: 'Month’s accounts up to date, bank matched',
       figs: [['Income', '€18,420', ''], ['Costs', '€11,035', ''], ['To collect', '€2,180', '3 invoices · reminder sent']],
       bank: 'Bank matched up to today', vat: 'Quarter’s VAT: €1,312 (estimated)',
     },
     desk: {
-      name: 'Admin', time: '19:40', state: 'Done', title: 'Inbox sorted.',
+      name: 'Admin', title: 'Inbox sorted.',
       did: '28 emails read: 3 wait for your yes', count: '28', counted: 'emails today',
       bars: [['Filed', '20', 71, false], ['Answered', '5', 18, false], ['Need your yes', '3', 11, true]],
     },
     social: {
-      name: 'Marketing', time: '20:15', state: 'Waiting for your yes', title: 'Offer ready.',
+      name: 'Marketing', title: 'Offer ready.',
       did: 'January offer ready: waiting for your yes', caption: '20% off tinned food this week.', ask: 'Shall we post it?', yes: 'Yes',
       photo: 'Tins of food on a table in the shop, with a Ghostaff ghost behind them.',
     },
     stock: {
-      name: 'Purchasing', time: '20:50', state: 'Done', title: 'Stock up to date.',
+      name: 'Purchasing', title: 'Stock up to date.',
       did: 'Stock counted: 20 boxes of tomatoes ordered',
       bars: [['Crushed tomatoes', '4 · ordered', 10, true], ['Tuna in oil', '26', 65, false], ['Olive oil', '14', 35, false], ['Chickpeas', '31', 78, false]],
       order: 'Order: 20 boxes of tomatoes', when: 'Arrives on Wednesday',

@@ -1,8 +1,8 @@
 // The story under the hero, played by the scroll (src/components/Story.astro):
 // the camera goes down the front of a small company's building at dusk, rendered
 // in Blender as a film of frames (public/story/<cut>/, docs/story.md). The scroll picks the frame; on
-// each floor the agent's screen plays beside it with a line from what the agent
-// holds, the clock and the lift's display tell the time and the floor, and at the
+// each floor the agent's screen plays beside it, big, with a line from the agent, its
+// floor and which of the four it is (no clock: Álvaro, 2026-12-31), and at the
 // end the camera pulls back and the owner's phone comes in.
 //
 // The beats below are mirrored in render/scene.py: change them in both and
@@ -31,15 +31,13 @@ export function mountStory(section: HTMLElement) {
   const $ = <T extends Element>(sel: string) => section.querySelector<T>(sel)!;
   const $$ = <T extends Element>(sel: string) => [...section.querySelectorAll<T>(sel)];
   const stage = $<HTMLElement>('.stage'), canvas = $<HTMLCanvasElement>('.film'), ctx = canvas.getContext('2d')!;
-  const hero = $<HTMLElement>('.hero'), heroBeats = $$<HTMLElement>('.beats p'), hud = $<HTMLElement>('.hud'), shade = $<HTMLElement>('.shade');
+  const hero = $<HTMLElement>('.hero'), heroBeats = $$<HTMLElement>('.beats p'), shade = $<HTMLElement>('.shade');
   const end = $<HTMLElement>('.end'), phone = $<HTMLElement>('.phone');
-  const say = $$<HTMLElement>('.say p'), panels = $$<HTMLElement>('.panel'), spots = $$<HTMLElement>('.spot');
+  const panels = $$<HTMLElement>('.panel'), spots = $$<HTMLElement>('.spot');
   const lines = $$<SVGLineElement>('.lines line'), ends = $$<SVGCircleElement>('.lines circle');
-  const digits = $$<HTMLElement>('.dg i'), lift = $<HTMLElement>('.lift-n'), dept = $<HTMLElement>('.dept');
   const parts = panels.map((el) => ({
     at: [...el.querySelectorAll<HTMLElement>('[data-at]')],
     ty: [...el.querySelectorAll<HTMLElement>('[data-type]')],
-    done: Number(el.dataset.done),
   }));
   const beats = panels.map((_, i) => {
     const s = HERO_END + i * (TRAVEL + HOLD);
@@ -120,19 +118,9 @@ export function mountStory(section: HTMLElement) {
     };
   }
 
-  // The clock rolls its digits and the lift's display changes when the floor does.
-  let floorShown = -1;
-  function setFloor(i: number) {
-    floorShown = i;
-    const el = panels[i], d = el.dataset.time!.replace(':', '');
-    digits.forEach((c, j) => { c.style.translate = `0 ${-Number(d[j])}em`; });
-    lift.textContent = el.dataset.lift!;
-    dept.textContent = el.dataset.name!;
-  }
-
   /** Plays one floor's screen up to sub (0 to 1): its pieces come in and its text types itself. */
   function play(i: number, sub: number) {
-    const { at, ty, done } = parts[i];
+    const { at, ty } = parts[i];
     at.forEach((n) => n.classList.toggle('in', sub >= Number(n.dataset.at)));
     ty.forEach((n) => {
       const [a, b] = n.dataset.type!.split(' ').map(Number);
@@ -141,23 +129,20 @@ export function mountStory(section: HTMLElement) {
       if (now.textContent!.length !== k) now.textContent = full.slice(0, k);
       now.classList.toggle('typing', k > 0 && k < full.length);
     });
-    panels[i].classList.toggle('done', sub >= done);
   }
 
-  // Layout: side (text left, screen right) on wide screens; stacked (text top, screen bottom) otherwise.
-  let side = false, sizes: [number, number][] = [], panelX = 0;
+  // Layout: side (the screen on the left half) on wide screens; stacked (the screen as a sheet at the bottom) otherwise.
+  let side = false, sizes: [number, number][] = [], pad = 16;
   function measure() {
     const W = innerWidth;
     side = isSide();
     section.classList.toggle('side', side);
-    const pad = side ? Math.max(32, (W - 1320) / 2) : 16;
+    pad = side ? Math.max(32, (W - 1320) / 2) : 10;
     stage.style.setProperty('--pad', `${pad}px`);
     // Each screen measured with everything shown, so it never needs more room than this.
     panels.forEach((el) => el.classList.add('all'));
     sizes = panels.map((el) => [el.offsetWidth, el.offsetHeight]);
     panels.forEach((el) => el.classList.remove('all'));
-    stage.style.setProperty('--say-top', `${hud.offsetTop + hud.offsetHeight + 10}px`);
-    panelX = W - pad - 320;
   }
 
   /** How far through the section the scroll is, 0 to 1. */
@@ -211,24 +196,20 @@ export function mountStory(section: HTMLElement) {
     document.documentElement.classList.toggle('over-film', p < 1 && section.getBoundingClientRect().bottom > 80);
 
     const inside = Math.min(ramp(p, beats[0].a - 0.03, beats[0].a), 1 - ramp(p, FINAL[0], FINAL[0] + 0.025));
-    hud.style.opacity = shade.style.opacity = String(inside);
-    let cur = 0;
-    beats.forEach((b, i) => { if (p >= b.s + TRAVEL / 2) cur = i; });
-    if (cur !== floorShown) setFloor(cur);
+    shade.style.opacity = String(inside);
 
     panels.forEach((el, i) => {
       const b = beats[i], [pw, ph] = sizes[i], [sx, sy] = spotAt(i);
       const leave = i === panels.length - 1 ? ramp(p, FINAL[0], FINAL[0] + 0.02) : ramp(p, b.e, b.e + 0.02);
       const on = f ? Math.min(ramp(p, b.a - 0.025, b.a), 1 - leave) : 0;
       let px: number, py: number, ax: number, ay: number;
-      if (side) { px = panelX; py = clamp(sy - ph * 0.3, 84, H - ph - 28); ax = px; ay = clamp(sy, py + 28, py + ph - 28); }
-      else { px = (W - pw) / 2; py = H - ph - 12; ax = clamp(sx, px + 28, px + pw - 28); ay = py; }
+      // Beside: centred on the left, the line to its right edge. Stacked: a sheet above the play button.
+      if (side) { px = pad; py = Math.max(84, (H - ph) / 2); ax = px + pw; ay = clamp(sy, py + 28, py + ph - 28); }
+      else { px = (W - pw) / 2; py = H - ph - 84; ax = clamp(sx, px + 28, px + pw - 28); ay = py; }
       el.style.opacity = String(on);
       el.style.transform = `translate3d(${px}px,${py + (1 - on) * 14}px,0)`;
       el.style.visibility = on ? 'visible' : 'hidden';
       if (on > 0) play(i, ramp(p, b.a - 0.005, b.e - 0.02));
-      say[i].style.opacity = String(on);
-      say[i].style.transform = `translateY(${(1 - on) * 10}px)`;
       // The line draws itself from the agent to its screen.
       const len = Math.hypot(ax - sx, ay - sy), ln = lines[i];
       ln.setAttribute('x1', String(sx)); ln.setAttribute('y1', String(sy));
@@ -304,7 +285,6 @@ export function mountStory(section: HTMLElement) {
   addEventListener('resize', () => { measure(); load(cutNow()); refresh(); onScroll(); });
   measure();
   load(cutNow());
-  setFloor(0);
   target = shown = progress();
   refresh();
   document.fonts?.ready.then(() => { measure(); refresh(); });
