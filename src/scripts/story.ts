@@ -62,7 +62,7 @@ export function mountStory(section: HTMLElement) {
   const v = q.get('v') ?? 'agua';
   const steady = v === 'agua' || v === 'antes';
   // ?grua: the crane camera Álvaro picked (2026-12-31: render/concepts.py --cam grua --start quieto --end arriba).
-  const dir = q.has('grua') ? '/story/grua-ia' : q.has('casa') ? (q.has('ia') ? (v === 'agua' ? '/story/casa-ia-x4' : '/story/casa-ia') : '/story/casa') : '/story';
+  const dir = q.has('grua') ? (q.has('fino') ? '/story/grua-ia-fino' : '/story/grua-ia') : q.has('casa') ? (q.has('ia') ? (v === 'agua' ? '/story/casa-ia-x4' : '/story/casa-ia') : '/story/casa') : '/story';
   function load(cut: Cut) {
     if (films[cut]) return;
     const f: Film = (films[cut] = { meta: null, imgs: [], ok: [] });

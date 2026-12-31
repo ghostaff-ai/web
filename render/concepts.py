@@ -426,6 +426,9 @@ if '--film' in ARGS:
             bpy.ops.render.render(write_still=True)
         sys.exit(0)
     PS = samples()
+    # --plist file: render only these scroll positions, into <out>-extra (render/fill.py plans them where the film still jumps).
+    if opt('--plist'):
+        PS = json.load(open(opt('--plist'))); OUT += '-extra'; os.makedirs(OUT, exist_ok=True)
     a, b = (int(x) for x in opt('--frames', f'0:{len(PS)}').split(':'))
     meta_path = f'{OUT}/frames.json'
     meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
