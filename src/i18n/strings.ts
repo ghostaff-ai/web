@@ -6,46 +6,55 @@ const es = {
     'Automatización para pymes: vemos cómo trabajáis, ponemos agentes de IA a hacer las tareas que se repiten y solo pagas cuando notas el ahorro.',
   otherLang: 'English',
   skip: 'Saltar al contenido',
-  nav: { label: 'Principal', how: 'Cómo trabajamos', agents: 'Agentes', gains: 'Ahorro', founders: 'Quiénes somos' },
+  nav: { label: 'Principal' },
   cta: 'Cuéntanos tu empresa',
   signIn: 'Entrar',
+  // The hero follows the film's opening (Álvaro, 2026-12-29): the owner leaves, the house goes dark, the agents appear.
   hero: {
-    title: 'Agentes de IA para pymes.',
-    line: 'Vemos cómo trabajáis, automatizamos lo que se repite y solo pagas cuando notas el ahorro, en tiempo y en dinero.',
-    secondary: 'Ver cómo trabajamos',
+    title: 'Agentes de IA para pymes',
+    beats: ['Cierras y te vas a casa', 'La oficina se queda vacía…', '…pero Ghostaff sigue trabajando.'],
   },
   // The story under the hero, played by the scroll down a small company's building rendered in
-  // Blender (docs/story.md): a Monday morning, one agent per room, each with its screen.
+  // Blender (docs/story.md): a Monday evening, after closing, one agent per room, each with its screen.
   story: {
     label: 'Un lunes en una tienda con Ghostaff',
-    hint: 'Baja: un lunes con Ghostaff.',
+    play: 'Reproducir',
+    pause: 'Pausar',
     picture:
-      'Un edificio de tres plantas en una esquina de barrio al anochecer: abajo una tienda y su almacén, arriba dos plantas de oficina. En cada sitio un fantasma de Ghostaff trabaja: archiva una factura, atiende a un cliente, prepara una oferta y pide un albarán.',
-    working: 'Trabajando',
+      'Un edificio de tres plantas en una esquina de barrio al anochecer: abajo una tienda y su almacén, arriba dos plantas de oficina. En cada sitio un fantasma de Ghostaff trabaja: cuadra las cuentas del mes, ordena el correo, prepara una oferta y cuenta el stock.',
     // One per floor, top to bottom. title: the line beside the screen; did: what the phone lists.
+    // What each screen shows (Álvaro, 2026-12-27): the month in numbers, the inbox sorted, the offer, the stock.
     books: {
-      name: 'Contabilidad', time: '08:03', state: 'Hecho', title: 'Factura archivada.',
-      did: 'Factura de la luz archivada y cuadrada', mail: 'Factura de la luz', amount: '214,30 €', bank: 'Cuadra con el banco',
+      name: 'Contabilidad', title: 'El mes, al día.',
+      did: 'Cuentas del mes al día y banco cuadrado',
+      // [label, figure, note]: the note only on the wide one
+      figs: [['Ingresos', '18.420 €', ''], ['Gastos', '11.035 €', ''], ['Por cobrar', '2.180 €', '3 facturas · recordatorio enviado']],
+      bank: 'Banco cuadrado hasta hoy', vat: 'IVA del trimestre: 1.312 € (estimado)',
     },
     desk: {
-      name: 'Atención', time: '09:40', state: 'Hecho', title: 'Cliente atendido.',
-      did: 'Reparto apuntado: jueves, 10:00', ask: '¿Me lo traéis esta semana?', answer: 'Sí, el jueves a las 10:00.',
+      name: 'Administración', title: 'Correo ordenado.',
+      did: '28 correos leídos: 3 esperan tu sí', count: '28', counted: 'correos hoy',
+      // [label, how many, share of the day's mail, needs the owner]
+      bars: [['Archivados', '20', 71, false], ['Respondidos', '5', 18, false], ['Necesitan tu sí', '3', 11, true]],
     },
     social: {
-      name: 'Marketing', time: '10:05', state: 'Espera tu sí', title: 'Oferta lista.',
+      name: 'Marketing', title: 'Oferta lista.',
       did: 'Oferta de enero lista: espera tu sí', caption: '−20 % en conservas esta semana.', ask: '¿Publicamos?', yes: 'Sí',
       photo: 'Latas de conserva sobre una mesa de la tienda, con un fantasma de Ghostaff detrás.',
     },
     stock: {
-      name: 'Compras', time: '10:20', state: 'Hecho', title: 'Albarán guardado.',
-      did: 'Albarán de diciembre pedido y guardado', ask: '¿Nos mandas el albarán?', file: 'albaran-diciembre.pdf',
+      name: 'Compras', title: 'Stock al día.',
+      did: 'Stock contado: pedidas 20 cajas de tomate',
+      // [product, what is left, share of a full shelf, running short]
+      bars: [['Tomate triturado', '4 · pedido', 10, true], ['Atún en aceite', '26', 65, false], ['Aceite de oliva', '14', 35, false], ['Garbanzos', '31', 78, false]],
+      order: 'Pedido: 20 cajas de tomate', when: 'Llega el miércoles',
     },
     end: 'Y tú lo ves todo en el móvil.',
     phone: {
       label: 'Resumen de Dirección en el móvil',
       from: 'Dirección',
-      time: '10:30',
-      body: 'Buenos días. Esta mañana tus agentes llevan 23 tareas hechas. Una necesita tu sí: la oferta de enero.',
+      time: '21:00',
+      body: 'Buenas noches. Desde que cerraste, tus agentes llevan 23 tareas hechas. Cuatro esperan tu sí: la oferta de enero y tres correos.',
       look: 'Ver',
       yes: 'Sí, publicar',
     },
@@ -231,43 +240,47 @@ const en: Strings = {
     'Automation for small companies: we look at how you work, put AI agents on the tasks that repeat, and you pay once you notice the saving.',
   otherLang: 'Español',
   skip: 'Skip to content',
-  nav: { label: 'Main', how: 'How we work', agents: 'Agents', gains: 'Savings', founders: 'About us' },
+  nav: { label: 'Main' },
   cta: 'Tell us about your company',
   signIn: 'Sign in',
   hero: {
-    title: 'AI agents for small companies.',
-    line: 'We look at how you work, automate what repeats, and you only pay once you notice the saving, in time and in money.',
-    secondary: 'See how we work',
+    title: 'AI agents for small companies',
+    beats: ['You lock up and go home', 'The office is left empty…', '…but Ghostaff keeps working.'],
   },
   story: {
     label: 'A Monday in a shop with Ghostaff',
-    hint: 'Scroll down: a Monday with Ghostaff.',
+    play: 'Play',
+    pause: 'Pause',
     picture:
-      'A three-storey building on a neighbourhood corner at dusk: a shop and its warehouse downstairs, two office floors above. In each one a Ghostaff ghost is at work: filing an invoice, answering a customer, preparing an offer and asking for a delivery note.',
-    working: 'Working',
+      'A three-storey building on a neighbourhood corner at dusk: a shop and its warehouse downstairs, two office floors above. In each one a Ghostaff ghost is at work: balancing the month’s accounts, sorting the mail, preparing an offer and counting the stock.',
     books: {
-      name: 'Accounts', time: '08:03', state: 'Done', title: 'Invoice filed.',
-      did: 'Electricity bill filed and matched', mail: 'Electricity bill', amount: '€214.30', bank: 'Matches the bank',
+      name: 'Accounts', title: 'The month, up to date.',
+      did: 'Month’s accounts up to date, bank matched',
+      figs: [['Income', '€18,420', ''], ['Costs', '€11,035', ''], ['To collect', '€2,180', '3 invoices · reminder sent']],
+      bank: 'Bank matched up to today', vat: 'Quarter’s VAT: €1,312 (estimated)',
     },
     desk: {
-      name: 'Customer service', time: '09:40', state: 'Done', title: 'Customer answered.',
-      did: 'Delivery booked: Thursday, 10:00', ask: 'Can you bring it this week?', answer: 'Yes, on Thursday at 10:00.',
+      name: 'Admin', title: 'Inbox sorted.',
+      did: '28 emails read: 3 wait for your yes', count: '28', counted: 'emails today',
+      bars: [['Filed', '20', 71, false], ['Answered', '5', 18, false], ['Need your yes', '3', 11, true]],
     },
     social: {
-      name: 'Marketing', time: '10:05', state: 'Waiting for your yes', title: 'Offer ready.',
+      name: 'Marketing', title: 'Offer ready.',
       did: 'January offer ready: waiting for your yes', caption: '20% off tinned food this week.', ask: 'Shall we post it?', yes: 'Yes',
       photo: 'Tins of food on a table in the shop, with a Ghostaff ghost behind them.',
     },
     stock: {
-      name: 'Purchasing', time: '10:20', state: 'Done', title: 'Delivery note saved.',
-      did: 'December delivery note requested and saved', ask: 'Could you send us the delivery note?', file: 'delivery-note-december.pdf',
+      name: 'Purchasing', title: 'Stock up to date.',
+      did: 'Stock counted: 20 boxes of tomatoes ordered',
+      bars: [['Crushed tomatoes', '4 · ordered', 10, true], ['Tuna in oil', '26', 65, false], ['Olive oil', '14', 35, false], ['Chickpeas', '31', 78, false]],
+      order: 'Order: 20 boxes of tomatoes', when: 'Arrives on Wednesday',
     },
     end: 'And you see it all on your phone.',
     phone: {
       label: 'Management’s summary on the phone',
       from: 'Management',
-      time: '10:30',
-      body: 'Good morning. Your agents have done 23 tasks this morning. One needs your yes: the January offer.',
+      time: '21:00',
+      body: 'Good evening. Since you closed, your agents have done 23 tasks. Four wait for your yes: the January offer and three emails.',
       look: 'View',
       yes: 'Yes, post it',
     },

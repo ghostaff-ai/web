@@ -1,8 +1,8 @@
 // The story under the hero, played by the scroll (src/components/Story.astro):
 // the camera goes down the front of a small company's building at dusk, rendered
 // in Blender as a film of frames (public/story/<cut>/, docs/story.md). The scroll picks the frame; on
-// each floor the agent's screen plays beside it with a line from what the agent
-// holds, the clock and the lift's display tell the time and the floor, and at the
+// each floor the agent's screen plays beside it, big, with a line from the agent, its
+// floor and which of the four it is (no clock: Álvaro, 2026-12-31), and at the
 // end the camera pulls back and the owner's phone comes in.
 //
 // The beats below are mirrored in render/scene.py: change them in both and
@@ -15,7 +15,8 @@ const HERO_END = 0.05, TRAVEL = 0.065, HOLD = 0.125, FINAL = [0.82, 0.92] as con
 /** Two cuts of the film: 16:9 for the side layout, 9:16 for the stacked one. */
 type Cut = 'desktop' | 'mobile';
 /** frames.json: each frame's scroll position, its size, and where each agent's spot is on it (0 to 1). */
-interface Meta { p: number[]; w: number; h: number; spots: ([number, number] | null)[][] }
+// pace (render/pace.py): each frame's share of the scroll, so the film moves at one speed; without it, p itself.
+interface Meta { p: number[]; pace?: number[]; svh?: number; w: number; h: number; spots: ([number, number] | null)[][] }
 interface Film { meta: Meta | null; imgs: HTMLImageElement[]; ok: boolean[] }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -30,15 +31,13 @@ export function mountStory(section: HTMLElement) {
   const $ = <T extends Element>(sel: string) => section.querySelector<T>(sel)!;
   const $$ = <T extends Element>(sel: string) => [...section.querySelectorAll<T>(sel)];
   const stage = $<HTMLElement>('.stage'), canvas = $<HTMLCanvasElement>('.film'), ctx = canvas.getContext('2d')!;
-  const hero = $<HTMLElement>('.hero'), hud = $<HTMLElement>('.hud'), shade = $<HTMLElement>('.shade');
+  const hero = $<HTMLElement>('.hero'), heroBeats = $$<HTMLElement>('.beats p'), shade = $<HTMLElement>('.shade');
   const end = $<HTMLElement>('.end'), phone = $<HTMLElement>('.phone');
-  const say = $$<HTMLElement>('.say p'), panels = $$<HTMLElement>('.panel'), spots = $$<HTMLElement>('.spot');
+  const panels = $$<HTMLElement>('.panel'), spots = $$<HTMLElement>('.spot');
   const lines = $$<SVGLineElement>('.lines line'), ends = $$<SVGCircleElement>('.lines circle');
-  const digits = $$<HTMLElement>('.dg i'), lift = $<HTMLElement>('.lift-n'), dept = $<HTMLElement>('.dept');
   const parts = panels.map((el) => ({
     at: [...el.querySelectorAll<HTMLElement>('[data-at]')],
     ty: [...el.querySelectorAll<HTMLElement>('[data-type]')],
-    done: Number(el.dataset.done),
   }));
   const beats = panels.map((_, i) => {
     const s = HERO_END + i * (TRAVEL + HOLD);
@@ -50,14 +49,20 @@ export function mountStory(section: HTMLElement) {
   // rest, six at a time, so the scroll works from the first second.
   const films: Partial<Record<Cut, Film>> = {};
   const cutNow = (): Cut => (isSide() ? 'desktop' : 'mobile');
+  // The film: the crane camera (render/concepts.py --cam grua --start quieto --end arriba), the owner's
+  // clip by Gemini Omni spliced in (render/splice.py), more frames where it jumped (render/fill.py), paced
+  // (render/pace.py) (Álvaro, 2026-12-31).
+  const dir = '/story';
   function load(cut: Cut) {
     if (films[cut]) return;
     const f: Film = (films[cut] = { meta: null, imgs: [], ok: [] });
-    fetch(`/story/${cut}/frames.json`)
+    fetch(`${dir}/${cut}/frames.json`)
       .then((r) => r.json() as Promise<Meta>)
       .then((meta) => {
         f.meta = meta;
-        const n = meta.p.length, seen = new Set<number>(), order: number[] = [];
+        // The paced film's own length of scroll (render/pace.py), over the stylesheet's.
+        if (meta.svh && cut === cutNow()) { section.style.height = `${meta.svh}svh`; measure(); onScroll(); }
+        const n = meta.p.length, pad = n > 1000 ? 4 : 3, seen = new Set<number>(), order: number[] = [];
         for (const step of [8, 2, 1]) for (let i = 0; i < n; i += step) if (!seen.has(i)) { seen.add(i); order.push(i); }
         let next = 0, busy = 0;
         const pump = () => {
@@ -67,7 +72,7 @@ export function mountStory(section: HTMLElement) {
             im.decoding = 'async';
             im.onload = () => { f.ok[i] = true; busy--; if (films[cutNow()] === f) { refresh(); } pump(); };
             im.onerror = () => { busy--; pump(); };
-            im.src = `/story/${cut}/f${String(i).padStart(3, '0')}.webp`;
+            im.src = `${dir}/${cut}/f${String(i).padStart(pad, '0')}.webp`;
             f.imgs[i] = im;
           }
         };
@@ -77,7 +82,11 @@ export function mountStory(section: HTMLElement) {
   }
   const ready = () => { const f = films[cutNow()]; return f?.meta && f.ok[0] ? f : null; };
 
-  /** Draws the frame for p, and the next one faded in over it; returns where each agent's spot is on the screen. */
+  /**
+   * Draws the frame nearest to p, alone: two frames are never blended, so nothing shows in two places at
+   * once (render/scene.py renders frames densely where things move). Returns where each agent's spot is on
+   * the screen, as on that frame.
+   */
   function drawFilm(f: Film, p: number) {
     const { p: P, w, h, spots: at } = f.meta!;
     const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
@@ -86,40 +95,22 @@ export function mountStory(section: HTMLElement) {
       canvas.height = Math.round(H * dpr);
     }
     let k = 0;
-    while (k < P.length - 2 && p >= P[k + 1]) k++;
-    const t = clamp((p - P[k]) / (P[k + 1] - P[k]), 0, 1);
+    while (k < P.length - 1 && p >= (P[k] + P[k + 1]) / 2) k++;
     const s = Math.max(W / w, H / h), ox = (W - w * s) / 2, oy = (H - h * s) / 2;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // The nearest frame that has loaded stands in for one still on its way.
     let a = k;
     for (let d = 0; d < P.length && !f.ok[a]; d++) a = f.ok[k - d] ? k - d : f.ok[k + d] ? k + d : a;
-    ctx.globalAlpha = 1;
     if (f.ok[a]) ctx.drawImage(f.imgs[a], ox, oy, w * s, h * s);
-    if (a === k && t > 0 && f.ok[k + 1]) {
-      ctx.globalAlpha = t;
-      ctx.drawImage(f.imgs[k + 1], ox, oy, w * s, h * s);
-      ctx.globalAlpha = 1;
-    }
     return (i: number): [number, number] => {
-      const s0 = at[k]?.[i], s1 = at[k + 1]?.[i];
-      const [x, y] = s0 && s1 ? [s0[0] + (s1[0] - s0[0]) * t, s0[1] + (s1[1] - s0[1]) * t] : (s0 ?? s1 ?? [0.5, 0.5]);
+      const [x, y] = at[a]?.[i] ?? [0.5, 0.5];
       return [ox + x * w * s, oy + y * h * s];
     };
   }
 
-  // The clock rolls its digits and the lift's display changes when the floor does.
-  let floorShown = -1;
-  function setFloor(i: number) {
-    floorShown = i;
-    const el = panels[i], d = el.dataset.time!.replace(':', '');
-    digits.forEach((c, j) => { c.style.translate = `0 ${-Number(d[j])}em`; });
-    lift.textContent = el.dataset.lift!;
-    dept.textContent = el.dataset.name!;
-  }
-
   /** Plays one floor's screen up to sub (0 to 1): its pieces come in and its text types itself. */
   function play(i: number, sub: number) {
-    const { at, ty, done } = parts[i];
+    const { at, ty } = parts[i];
     at.forEach((n) => n.classList.toggle('in', sub >= Number(n.dataset.at)));
     ty.forEach((n) => {
       const [a, b] = n.dataset.type!.split(' ').map(Number);
@@ -128,28 +119,37 @@ export function mountStory(section: HTMLElement) {
       if (now.textContent!.length !== k) now.textContent = full.slice(0, k);
       now.classList.toggle('typing', k > 0 && k < full.length);
     });
-    panels[i].classList.toggle('done', sub >= done);
   }
 
-  // Layout: side (text left, screen right) on wide screens; stacked (text top, screen bottom) otherwise.
-  let side = false, sizes: [number, number][] = [], panelX = 0;
+  // Layout: side (the screen on the left half) on wide screens; stacked (the screen as a sheet at the bottom) otherwise.
+  let side = false, sizes: [number, number][] = [], pad = 16;
   function measure() {
     const W = innerWidth;
     side = isSide();
     section.classList.toggle('side', side);
-    const pad = side ? Math.max(32, (W - 1320) / 2) : 16;
+    pad = side ? Math.max(32, (W - 1320) / 2) : 10;
     stage.style.setProperty('--pad', `${pad}px`);
     // Each screen measured with everything shown, so it never needs more room than this.
     panels.forEach((el) => el.classList.add('all'));
     sizes = panels.map((el) => [el.offsetWidth, el.offsetHeight]);
     panels.forEach((el) => el.classList.remove('all'));
-    stage.style.setProperty('--say-top', `${hud.offsetTop + hud.offsetHeight + 10}px`);
-    panelX = W - pad - 320;
   }
 
+  /** How far through the section the scroll is, 0 to 1. */
   function progress() {
     const r = section.getBoundingClientRect();
     return clamp(-r.top / (section.offsetHeight - innerHeight), 0, 1);
+  }
+
+  /** The film's p at scroll share s, through the cut's pace. */
+  function pAt(s: number) {
+    const m = films[cutNow()]?.meta;
+    if (!m?.pace) return s;
+    const { pace, p } = m;
+    let lo = 0, hi = pace.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pace[mid] <= s) lo = mid; else hi = mid; }
+    const span = pace[hi] - pace[lo];
+    return p[lo] + (span > 0 ? (s - pace[lo]) / span : 0) * (p[hi] - p[lo]);
   }
 
   function draw(p: number) {
@@ -157,32 +157,39 @@ export function mountStory(section: HTMLElement) {
     const f = ready();
     section.classList.toggle('playing', !!f);
     // Until the first frame is in, the lines start from where the agents are in the render's layout.
-    const spotAt = f ? drawFilm(f, p) : () => [W / 2, H / 2] as [number, number];
+    let spotAt = (_: number) => [W / 2, H / 2] as [number, number];
+    if (f) spotAt = drawFilm(f, p);
     const wide = ramp(p, FINAL[0], FINAL[1]);
+    // The play button steps aside for the phone at the end, which it would cover on a phone.
+    section.classList.toggle('at-end', wide > 0.5);
 
-    const h = 1 - ramp(p, 0.012, HERO_END);
+    // The hero stays through the opening and says what the film shows: the owner leaving, the dark house,
+    // the agents appearing (render/concepts.py's timing); it goes as the camera sets off to the first agent.
+    const h = 1 - ramp(p, HERO_END - 0.006, HERO_END + 0.006);
     hero.style.opacity = String(h);
     hero.style.visibility = h ? 'visible' : 'hidden';
+    // The lights come on (p .03 to .04) with no line over them; then «…sigue trabajando.», on the lit house,
+    // held longer by the scroll (render/pace.py SQUEEZE .040:.044) (Álvaro, 2026-12-31).
+    const beat = p < 0.013 ? 0 : p < 0.029 ? 1 : p >= 0.0405 ? 2 : -1;
+    heroBeats.forEach((el, i) => { el.style.opacity = i === beat ? '1' : '0'; });
+    // The site's bar sits on the film without its band while the film plays.
+    document.documentElement.classList.toggle('over-film', p < 1 && section.getBoundingClientRect().bottom > 80);
 
     const inside = Math.min(ramp(p, beats[0].a - 0.03, beats[0].a), 1 - ramp(p, FINAL[0], FINAL[0] + 0.025));
-    hud.style.opacity = shade.style.opacity = String(inside);
-    let cur = 0;
-    beats.forEach((b, i) => { if (p >= b.s + TRAVEL / 2) cur = i; });
-    if (cur !== floorShown) setFloor(cur);
+    shade.style.opacity = String(inside);
 
     panels.forEach((el, i) => {
       const b = beats[i], [pw, ph] = sizes[i], [sx, sy] = spotAt(i);
       const leave = i === panels.length - 1 ? ramp(p, FINAL[0], FINAL[0] + 0.02) : ramp(p, b.e, b.e + 0.02);
       const on = f ? Math.min(ramp(p, b.a - 0.025, b.a), 1 - leave) : 0;
       let px: number, py: number, ax: number, ay: number;
-      if (side) { px = panelX; py = clamp(sy - ph * 0.3, 84, H - ph - 28); ax = px; ay = clamp(sy, py + 28, py + ph - 28); }
-      else { px = (W - pw) / 2; py = H - ph - 12; ax = clamp(sx, px + 28, px + pw - 28); ay = py; }
+      // Beside: centred on the left, the line to its right edge. Stacked: a sheet above the play button.
+      if (side) { px = pad; py = Math.max(84, (H - ph) / 2); ax = px + pw; ay = clamp(sy, py + 28, py + ph - 28); }
+      else { px = (W - pw) / 2; py = H - ph - 84; ax = clamp(sx, px + 28, px + pw - 28); ay = py; }
       el.style.opacity = String(on);
       el.style.transform = `translate3d(${px}px,${py + (1 - on) * 14}px,0)`;
       el.style.visibility = on ? 'visible' : 'hidden';
       if (on > 0) play(i, ramp(p, b.a - 0.005, b.e - 0.02));
-      say[i].style.opacity = String(on);
-      say[i].style.transform = `translateY(${(1 - on) * 10}px)`;
       // The line draws itself from the agent to its screen.
       const len = Math.hypot(ax - sx, ay - sy), ln = lines[i];
       ln.setAttribute('x1', String(sx)); ln.setAttribute('y1', String(sy));
@@ -206,23 +213,59 @@ export function mountStory(section: HTMLElement) {
     phone.style.visibility = ph ? 'visible' : 'hidden';
   }
 
-  // The scroll sets the target; the picture follows it with a little easing.
-  let target = 0, shown = 0, raf = 0;
-  const tick = () => {
-    shown += (target - shown) * 0.14;
-    if (Math.abs(target - shown) < 0.0004) shown = target;
-    draw(shown);
-    raf = shown === target ? 0 : requestAnimationFrame(tick);
+  // The scroll sets the target; the picture follows it with a little easing, the same at 60 Hz and 120 Hz.
+  let target = 0, shown = 0, raf = 0, last = 0;
+  const tick = (now: number) => {
+    const dt = last ? Math.min(now - last, 100) : 16;
+    last = now;
+    shown += (target - shown) * (1 - Math.exp(-dt / 90));
+    if (Math.abs(target - shown) < 0.00005) shown = target;
+    draw(pAt(shown));
+    if (shown === target) { raf = 0; last = 0; } else raf = requestAnimationFrame(tick);
   };
   const onScroll = () => { target = progress(); if (!raf) raf = requestAnimationFrame(tick); };
-  const refresh = () => draw(shown);
+  const refresh = () => draw(pAt(shown));
+
+  // The play button scrolls the section at one steady speed; any wheel, touch or key of the visitor's stops it.
+  const playBtn = section.querySelector<HTMLButtonElement>('.play')!;
+  // Speeds in screen heights per second, so a stretch of film made shorter (render/pace.py SQUEEZE) also plays
+  // shorter: the opening (the owner leaves, the building lights up) calm, the agents faster (Álvaro, 2026-12-31).
+  const SPEED = 0.214, SPEED_AGENTS = 0.333, OPENING_END = 0.05; // OPENING_END: render/scene.py HERO_END
+  let playing = 0, from = 0, pos = 0;
+  const setPlaying = (on: boolean) => {
+    playBtn.setAttribute('aria-pressed', String(on));
+    playBtn.setAttribute('aria-label', (on ? playBtn.dataset.pause : playBtn.dataset.play)!);
+    if (!on) { cancelAnimationFrame(playing); playing = 0; }
+  };
+  const roll = (now: number) => {
+    const top = section.offsetTop, span = section.offsetHeight - innerHeight;
+    if (!from) from = now;
+    // Its own position, not scrollY: the browser rounds scrollY, which would lose most of a step at 120 Hz.
+    const opening = pAt(Math.max(0, pos - top) / span) < OPENING_END;
+    pos += innerHeight * (opening ? SPEED : SPEED_AGENTS) * Math.min(now - from, 100) / 1000;
+    from = now;
+    // 'instant': the page's smooth scroll (Base.astro) would restart a glide on every step and never move.
+    scrollTo({ top: Math.min(pos, top + span), behavior: 'instant' });
+    if (pos >= top + span) { setPlaying(false); return; }
+    playing = requestAnimationFrame(roll);
+  };
+  playBtn.addEventListener('click', () => {
+    if (playing) { setPlaying(false); return; }
+    const top = section.offsetTop, span = section.offsetHeight - innerHeight;
+    if (scrollY < top || scrollY >= top + span - 2) scrollTo({ top, behavior: 'instant' });
+    pos = scrollY;
+    from = 0;
+    setPlaying(true);
+    playing = requestAnimationFrame(roll);
+  });
+  for (const e of ['wheel', 'touchstart', 'keydown'] as const)
+    addEventListener(e, (ev) => { if (playing && !(e === 'keydown' && (ev.target as Element) === playBtn)) setPlaying(false); }, { passive: true });
 
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', () => { measure(); load(cutNow()); refresh(); onScroll(); });
   measure();
   load(cutNow());
-  setFloor(0);
   target = shown = progress();
-  draw(shown);
+  refresh();
   document.fonts?.ready.then(() => { measure(); refresh(); });
 }

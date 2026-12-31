@@ -64,6 +64,18 @@ const siteData = describesSite && {
         } catch {}
       </script>
     )}
+    {alternate && (
+      <script is:inline define:vars={{ lang, alternate }}>
+        // The page in the visitor's language (Álvaro, 2026-12-29): the first of the browser's languages that
+        // is Spanish or English decides, unless they chose one in the footer. Crawlers stay on the page they asked for.
+        try {
+          const chosen = localStorage.getItem('lang');
+          const first = navigator.languages.map((l) => l.slice(0, 2)).find((l) => l === 'es' || l === 'en');
+          const want = chosen || first;
+          if (want && want !== lang && !/bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent)) location.replace(alternate + location.search + location.hash);
+        } catch {}
+      </script>
+    )}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0c0d13" media="(prefers-color-scheme: dark)" />
