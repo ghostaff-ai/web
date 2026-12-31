@@ -1,4 +1,4 @@
-"""Paces the scroll so the film moves at one speed: python3 render/pace.py <cut dir under render/out>.
+"""Paces the scroll so the film moves at one speed: python3 render/pace.py <cut dir under render/out> [like dir].
 
 Measures how much the picture changes between frames and gives each step of the scroll at least its share of p
 (so holds, where the panels type, keep their length) and more where the camera moves fast, so no move takes
@@ -26,5 +26,11 @@ speed = np.median(change / dp)
 w = np.maximum(dp, change / speed)
 meta['pace'] = [round(x, 5) for x in np.concatenate([[0], np.cumsum(w)]) / w.sum()]
 meta['svh'] = round(100 + HOLD_SVH * w.sum())  # story.ts sets the section's height from it
+# [like dir]: take that film's pace instead, by scroll position. The same film with in-between frames
+# (render/fill.py) then moves at exactly the same speed; measured on its own, its median step is a move, not a hold.
+if len(sys.argv) > 2:
+    like = json.load(open(os.path.join(os.path.dirname(d), '..', sys.argv[2], os.path.basename(d), 'frames.json')))
+    meta['pace'] = [round(x, 5) for x in np.interp(p, like['p'], like['pace'])]
+    meta['svh'] = like['svh']
 json.dump(meta, open(os.path.join(d, 'frames.json'), 'w'))
-print(sys.argv[1], 'section', round(100 + HOLD_SVH * w.sum()), 'svh')
+print(sys.argv[1], 'section', meta['svh'], 'svh')

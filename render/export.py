@@ -9,9 +9,10 @@ src = os.path.join(here, 'out', cut)
 dst = os.path.join(here, '..', 'public', 'story', cut)
 os.makedirs(dst, exist_ok=True)
 n = total = 0
-for f in sorted(os.listdir(src)):
-    if not (f.startswith('f') and f.endswith('.png')): continue
-    out = os.path.join(dst, f[:-4] + '.webp')
+frames = sorted(f for f in os.listdir(src) if f.startswith('f') and f.endswith('.png'))
+pad = 4 if len(frames) > 1000 else 3  # as story.ts asks for them
+for f in frames:
+    out = os.path.join(dst, f'f{int(f[1:-4]):0{pad}d}.webp')
     if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(os.path.join(src, f)):
         Image.open(os.path.join(src, f)).convert('RGB').save(out, quality=q, method=6)
         n += 1
