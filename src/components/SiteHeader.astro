@@ -1,4 +1,5 @@
 ---
+import Logo from './Logo.astro';
 import { APP_SIGN_IN, START, t, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -6,7 +7,7 @@ const s = t(lang);
 const home = lang === 'es' ? '/' : '/en/';
 ---
 <header class="bar">
-  <a class="brand" href={home} translate="no">Ghostaff</a>
+  <a class="brand" href={home} aria-label="Ghostaff"><Logo /></a>
   <nav aria-label={s.nav.label}>
     <a href={APP_SIGN_IN}>{s.signIn}</a>
     <a class="pill small" href={START[lang]}>{s.cta}</a>
@@ -15,7 +16,7 @@ const home = lang === 'es' ? '/' : '/en/';
 
 <style>
   .bar { transition: background .3s; position: fixed; inset: 0 0 auto; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); background: color-mix(in srgb, var(--ground) 70%, transparent); }
-  .brand { font-family: var(--display); font-weight: 600; font-size: 1.2rem; color: var(--ink); text-decoration: none; }
+  .brand { flex: none; height: 20px; color: var(--ink); }
   nav { display: flex; gap: 18px; align-items: center; }
   nav a { color: var(--muted); text-decoration: none; font-size: .95rem; white-space: nowrap; }
   nav a:hover { color: var(--ink); }
@@ -26,4 +27,13 @@ const home = lang === 'es' ? '/' : '/en/';
   .pill { display: inline-block; background: var(--ink); color: var(--ground); border-radius: 999px; text-decoration: none; font-weight: 500; }
   nav .pill.small { color: var(--ground); padding: .5rem 1rem; white-space: nowrap; }
   nav .pill.small:hover { color: var(--ground); opacity: .9; }
+  @media (max-width: 520px) { .bar { gap: 8px; } .brand { height: 16px; } nav { gap: 8px; } nav .pill.small { padding: .55rem .7rem; font-size: .8rem; } }
+  /* The narrower phones, where the English call is the longest: everything gives a little. */
+  @media (max-width: 420px) {
+    .bar { padding-inline: 10px; gap: 6px; }
+    .brand { height: 14.5px; }
+    nav { gap: 7px; }
+    nav a { font-size: .85rem; }
+    nav .pill.small { font-size: .74rem; padding-inline: .6rem; }
+  }
 </style>

@@ -209,6 +209,7 @@ const icon = {
   .story.live { height: 1400svh; } /* render/pace.py prints this height */
   .play { display: none; }
   .live .play { display: grid; place-items: center; position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 0; width: 52px; height: 52px; border: 0; border-radius: 50%; background: #ffffffe6; color: #14151c; cursor: pointer; box-shadow: 0 6px 24px #0007; z-index: 3; transition: opacity .3s; }
+  .live.at-end .play { opacity: 0; pointer-events: none; }
   .live .play:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .play svg { width: 22px; height: 22px; fill: currentColor; }
   .play .bars, .play[aria-pressed='true'] .tri { display: none; }

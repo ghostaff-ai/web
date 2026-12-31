@@ -160,6 +160,8 @@ export function mountStory(section: HTMLElement) {
     let spotAt = (_: number) => [W / 2, H / 2] as [number, number];
     if (f) spotAt = drawFilm(f, p);
     const wide = ramp(p, FINAL[0], FINAL[1]);
+    // The play button steps aside for the phone at the end, which it would cover on a phone.
+    section.classList.toggle('at-end', wide > 0.5);
 
     // The hero stays through the opening and says what the film shows: the owner leaving, the dark house,
     // the agents appearing (render/concepts.py's timing); it goes as the camera sets off to the first agent.
