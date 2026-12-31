@@ -24,6 +24,12 @@ change = np.convolve(change, np.ones(5) / 5, 'same')    # one step's noise is no
 dp = np.diff(p)
 speed = np.median(change / dp)
 w = np.maximum(dp, change / speed)
+# SQUEEZE=a:b:k: the scroll between p=a and p=b times k. The zoom from the whole building into the first agent
+# (p .044 to .115 with --start quieto) is the biggest change of picture, so at one speed it lasted the longest;
+# Álvaro wanted it faster (2026-12-31: SQUEEZE=.044:.115:.5).
+for part in filter(None, os.environ.get('SQUEEZE', '').split(',')):
+    a, b, k = (float(x) for x in part.split(':'))
+    w[(p[1:] > a) & (p[:-1] < b)] *= k
 meta['pace'] = [round(x, 5) for x in np.concatenate([[0], np.cumsum(w)]) / w.sum()]
 meta['svh'] = round(100 + HOLD_SVH * w.sum())  # story.ts sets the section's height from it
 # [like dir]: take that film's pace instead, by scroll position. The same film with in-between frames
