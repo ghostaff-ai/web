@@ -265,7 +265,9 @@ export function mountStory(section: HTMLElement) {
 
   // The play button scrolls the section at one steady speed; any wheel, touch or key of the visitor's stops it.
   const playBtn = section.querySelector<HTMLButtonElement>('.play')!;
-  const SECONDS = 45;
+  // Seconds the whole section would take at each speed: the opening (the owner leaves, the building lights up) at
+  // its old calm pace, the travel through the agents faster (Álvaro, 2026-12-31).
+  const SECONDS = 70, SECONDS_AGENTS = 45, OPENING_END = 0.05; // OPENING_END: render/scene.py HERO_END
   let playing = 0, from = 0, pos = 0;
   const setPlaying = (on: boolean) => {
     playBtn.setAttribute('aria-pressed', String(on));
@@ -276,7 +278,8 @@ export function mountStory(section: HTMLElement) {
     const top = section.offsetTop, span = section.offsetHeight - innerHeight;
     if (!from) from = now;
     // Its own position, not scrollY: the browser rounds scrollY, which would lose most of a step at 120 Hz.
-    pos += (span / SECONDS) * Math.min(now - from, 100) / 1000;
+    const opening = pAt(Math.max(0, pos - top) / span) < OPENING_END;
+    pos += (span / (opening ? SECONDS : SECONDS_AGENTS)) * Math.min(now - from, 100) / 1000;
     from = now;
     // 'instant': the page's smooth scroll (Base.astro) would restart a glide on every step and never move.
     scrollTo({ top: Math.min(pos, top + span), behavior: 'instant' });
