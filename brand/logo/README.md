@@ -9,6 +9,9 @@ running on into a tail. Álvaro chose it on 2026-12-31, «for now»; it was opti
 - **M, N, O:** the G's tail alone, from longer to shorter. **Q:** P's second tail sweeping right.
   **R:** the logo plus the G's tail.
 
-They take the colour of the text around them (`currentColor`). `draw.py` draws them all; its first lines say
-how to run it. To change to another option, copy its file over `ghostaff.svg`, make `draw.py` write
-that one there, and redo the name in `public/og.png` (the picture a shared link shows).
+`options/moving.html` (open it in a browser) keeps the five ways it was tried moving. Álvaro chose the first for
+the website (`src/scripts/logo.ts`); the fifth, the ghost popping up, is kept for videos.
+
+The drawings take the colour of the text around them (`currentColor`). `draw.py` draws them all; its first lines say
+how to run it. To change to another option, make `draw.py` write that one to `ghostaff.svg`
+and its pieces to `parts.json` (what `src/components/Logo.astro` shows and moves), and redo the name in `public/og.png` (the picture a shared link shows).

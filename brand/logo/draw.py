@@ -92,3 +92,15 @@ for k,p in opts.items():
     box=f'{round(b[0])} {round(760-b[3])} {round(b[2]-b[0])} {round(b[3]-b[1])}'
     file=HERE/('ghostaff.svg' if k=='S' else f'options/{k}.svg')
     file.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}"><path fill="currentColor" d="{s.getCommands()}"/></svg>\n')
+# The same logo in the parts that move on the website (src/scripts/logo.ts draws the bar of the ff itself).
+import json
+def cutff(x):
+    g=glyph('f_f',x);cut=op(g,rect(x-50,388,x+1200,527),D)
+    for con in op(glyph('f_f',x),rect(x-50,300,x+1200,380),I).contours: cut=op(cut,rect(con.bounds[0],370,con.bounds[2],560),U)
+    return cut
+letters,pos=word({'o':lambda x:rect(-9,-9,-8,-8),'ff':cutff},ff=True);letters=op(letters,rect(-20,-20,0,0),D)
+def data(p):
+    s=SVGPathPen(None,ntos=lambda v:f'{v:.1f}'.rstrip('0').rstrip('.'));p.draw(TransformPen(s,(1,0,0,-1,0,760)));return s.getCommands()
+ox,fx=pos['o'],pos['ff']
+(HERE/'parts.json').write_text(json.dumps({'letters':data(letters),'o':data(op(glyph(c[ord('o')],ox),ell(ox+303,260,200,170),U)),
+    'eyesX':ox+303,'barStart':fx+61,'barEnd':round(glyph('f_f',fx).bounds[2]+3,1),'stemEnd':round(SR,1)},indent=1)+'\n')
