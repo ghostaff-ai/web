@@ -92,15 +92,19 @@ def appear(n): return (.024 + .004 * n, .036 + .004 * n)
 def samples():
     """The scroll positions rendered: denser while the camera travels, sparser while it holds."""
     ps = []
-    def span(a, b, n, end=False):
+    # --dense k: k times the frames wherever the camera moves (the opening, the travels, the end), so a big move
+    # isn't a jump from one frame to the next (Álvaro, 2026-12-31: «it goes a bit laggy»).
+    dense = float(opt('--dense', 1))
+    def span(a, b, n, end=False, moves=True):
+        n = round(n * dense) if moves else n
         for k in range(n + (1 if end else 0)):
             ps.append(a + (b - a) * k / n)
     span(0, HERO_END, 48)   # dense: the owner leaves, the lights go off and the agents appear
     for i, b in enumerate(BEATS):
         span(b['s'] if i else HERO_END, b['a'], 28)
-        span(b['a'], b['e'], 24)
+        span(b['a'], b['e'], 24, moves=False)
     span(BEATS[-1]['e'], FINAL[1], 36)
-    span(FINAL[1], 1, 6, end=True)
+    span(FINAL[1], 1, 6, end=True, moves=False)
     return [round(p, 5) for p in ps]
 
 # ---------------------------------------------------------------- scene and render settings
