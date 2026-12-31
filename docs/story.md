@@ -40,11 +40,11 @@ company name.
 
 ## The frames
 
-`public/story/<cut>/`: `f000.webp` to `f298.webp` and `frames.json`, which gives each frame's scroll
-position (`p`) and where each agent's spot is on it, so the line to its screen starts from what the
-agent holds. Two cuts: `desktop`, 1920×1080, for the side layout (at least 980 px wide and wider than
-6:5), and `mobile`, 900×1600, for the rest. `public/story/photo.webp` is the photo in Marketing's
-screen.
+`public/story/<cut>/`: `f0000.webp` onwards and `frames.json`, which gives each frame's scroll position in
+the film (`p`), its share of the page's scroll (`pace`), the section's height (`svh`) and where each agent's
+spot is on it, so the line to its screen starts from what the agent holds. Two cuts: `desktop`, 1440×810, for
+the side layout (at least 980 px wide and wider than 6:5), and `mobile`, 675×1200, for the rest.
+`public/story/photo.webp` is the photo in Marketing's screen.
 
 ## Rendering them again
 
@@ -55,16 +55,30 @@ the page's scroll beats, so `HERO_END`, `TRAVEL`, `HOLD` and `FINAL` in `src/scr
 agents' order (`floors` in `Story.astro`, `STORY` in `render/scene.py`). Change them in both, then
 render again.
 
+The house is `render/concepts.py` (on top of `render/scene.py`). The film on the site, both cuts
+(`<cut>` is `desktop` or `mobile`):
+
 ```sh
-brew install --cask blender            # Blender 5.x (on Linux, any 5.x; it renders on an NVIDIA card with OptiX)
+brew install --cask blender            # Blender 5.x (on Linux, any 5.x; it renders on an NVIDIA card with OptiX, or --cpu)
 render/fetch.sh                         # models and textures from Poly Haven (CC0) into render/assets
 # the ghosts are the app's 3D models: its checkout beside this one, or APP_DIR=/path/to/app
-blender -b --factory-startup --python render/scene.py -- desktop --still .2 --scale .4 --samples 12   # a preview
-blender -b --factory-startup --python render/scene.py -- desktop    # all frames, into render/out
-blender -b --factory-startup --python render/scene.py -- mobile
-blender -b --factory-startup --python render/scene.py -- desktop --photo
-python3 render/export.py desktop && python3 render/export.py mobile # WebP into public/story (Pillow)
+F="--style a --film --cam grua --start quieto --end arriba --dense 3 --scale .75 --samples 16"
+blender -b --factory-startup --python render/concepts.py -- <cut> $F          # into render/out/cams/grua-quieto-arriba
+python3 render/fill.py plan cams/grua-quieto-arriba/<cut> 48 plist.json         # where the film still jumps
+blender -b --factory-startup --python render/concepts.py -- <cut> $F --plist plist.json
+python3 render/fill.py merge cams/grua-quieto-arriba/<cut>                      # into grua-quieto-arriba-fino
+# the owner's clip (render/omni.py), its frames doubled with ffmpeg's minterpolate, over the first 48 frames
+SPLICE_FROM=cams/grua-quieto-arriba SPLICE_TO=grua-ia python3 render/splice.py <cut> <clip> 48 1 <skip>
+SPLICE_FROM=cams/grua-quieto-arriba-fino SPLICE_TO=grua-ia-fino python3 render/splice.py <cut> <clip x2> 48 1 <skip x2>
+SQUEEZE=.040:.044:15,.044:.115:.5,.240:.305:.3333,.430:.495:.3333,.620:.685:.3333,.810:.920:.5 \
+  python3 render/pace.py grua-ia/<cut>                                          # the scroll's pace
+python3 render/pace.py grua-ia-fino/<cut> grua-ia                               # the same pace, more frames
+python3 render/export.py grua-ia-fino/<cut>                                     # WebP, then move it to public/story/<cut>
 ```
+
+SQUEEZE shortens or stretches stretches of the scroll (Álvaro, 2026-12-31): «…sigue trabajando.» held
+longer, the zoom into the first agent at half, the moves between agents at a third, the last pull back at
+half. The scripts need Pillow and numpy; splice needs ffmpeg.
 
 Frames already rendered are skipped (`--force` renders them again). `render/assets` and `render/out`
 are not committed; `render/assets` may be a link to a folder kept elsewhere.
