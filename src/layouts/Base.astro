@@ -18,7 +18,11 @@ interface Props {
 const { lang, alternate, title, noindex = false, toAppWhenSignedIn = false, describesSite = false } = Astro.props;
 const s = t(lang);
 const site = Astro.site!;
-const canonical = new URL(Astro.url.pathname, site).href;
+// The build gives every page a trailing slash (/empieza/), but the sitemap and the other page's hreflang
+// name it without one (/empieza), and Firebase serves both: one address per page, so drop the slash.
+// The home pages keep theirs (/, /en/), as the sitemap names them.
+const path = Astro.url.pathname;
+const canonical = new URL(path === '/' || path === '/en/' ? path : path.replace(/\/$/, ''), site).href;
 const other = lang === 'es' ? 'en' : 'es';
 const pageTitle = title ? `${title} — Ghostaff` : s.title;
 const siteData = describesSite && {
@@ -77,7 +81,7 @@ const siteData = describesSite && {
       <>
         <link rel="alternate" hreflang={lang} href={canonical} />
         <link rel="alternate" hreflang={other} href={new URL(alternate, site).href} />
-        <link rel="alternate" hreflang="x-default" href={new URL(lang === 'es' ? Astro.url.pathname : alternate, site).href} />
+        <link rel="alternate" hreflang="x-default" href={lang === 'es' ? canonical : new URL(alternate, site).href} />
       </>
     )}
     <meta property="og:type" content="website" />
