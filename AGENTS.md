@@ -22,6 +22,10 @@ Ghostaff's public website, ghostaff.ai: the landing page and the legal pages. Th
   `leads.ts` too.
 - The story under the hero (played by the scroll down a small company's building rendered in Blender) is described in
   `docs/story.md`.
+- The ghosts' pictures: `src/assets/ghosts/*.png` are the originals, copied from the app's
+  `apps/mobile/assets/ghosts/`. Show one with `src/components/Ghost.astro`, which makes the small WebP
+  copies at build time; never link the PNGs (66 to 84 KB each). `/ghosts/<name>.png` still answers, for
+  anything outside this site that points there.
 - In Google: the home pages carry schema.org's Organization and WebSite and the Search Console proof
   (`Base.astro`, `describesSite`). How the site does in Google, and the access behind it, is the
   `search-console` skill (`scripts/search-console.mjs`); Ghostaff's SEO agent reads it and proposes changes

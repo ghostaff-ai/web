@@ -11,7 +11,9 @@ cd ~/githubs/ghostaff-ai/web && pnpm install && pnpm dev
 
 ## Checks
 
-`pnpm check` (types) and `pnpm build` run on every pull request (`.github/workflows/ci.yml`).
+`pnpm check` (types), `pnpm build` and `pnpm check:cache` run on every pull request (`.github/workflows/ci.yml`).
+The last one asks the Hosting emulator how long each kind of file is kept (`firebase.json`, `headers`): files
+with a content hash in their name for a year, the app's page never.
 
 ## Deploy (Firebase Hosting, `ghostaff-prod`)
 
@@ -38,6 +40,13 @@ then `--account ghostaff.ai@gmail.com` or `firebase login:use`), and the app's c
 pnpm build:all && firebase hosting:channel:deploy preview --expires 30d   # a preview URL
 pnpm build:all && firebase deploy --only hosting                          # live
 ```
+
+After exporting the app, `pnpm build:all` runs three of its scripts (`apps/mobile/scripts/`), and any that
+fails stops the deploy: `finish-web-build.mjs` moves the packages to a file browsers keep from one deploy to
+the next (`__vendor-<hash>.js`), `check-first-load.mjs` looks at what every visit downloads, and
+`smoke-web-build.mjs` opens the build in a headless Chrome or Chromium, cut off from the network, and expects
+the sign-in screen. GitHub's runner brings Chrome; a laptop needs one installed. `pnpm check:build` checks
+that they all run and that each one can stop the build.
 
 `pnpm build` alone builds only this site, without `/app`; `firebase.json`'s predeploy refuses to deploy that. To look at both locally,
 `pnpm build:all && firebase emulators:start --only hosting --project demo-ghostaff` (port 5055).

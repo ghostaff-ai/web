@@ -9,6 +9,7 @@ import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
 import Story from './Story.astro';
 import Steps from './Steps.astro';
+import Ghost from './Ghost.astro';
 import { t, START, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -32,7 +33,7 @@ const other = lang === 'es' ? '/en/' : '/';
         <div class="tabs" role="tablist" aria-label={s.agents.tabs} aria-orientation="vertical">
           {s.agents.items.map((a, i) => (
             <button type="button" role="tab" id={`tab-${i}`} aria-controls={`flow-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
-              <img src={`/ghosts/${a.ghost}.png`} alt="" width="48" height="48" decoding="async" />
+              <Ghost ghost={a.ghost} size={48} decoding="async" />
               <span><strong>{a.name}</strong><small>{a.job}</small></span>
             </button>
           ))}
@@ -40,7 +41,7 @@ const other = lang === 'es' ? '/en/' : '/';
         {s.agents.items.map((a, i) => (
           <div class="flow" role="tabpanel" id={`flow-${i}`} aria-labelledby={`tab-${i}`} tabindex="0" hidden={i !== 0}>
             <div class="flow-head">
-              <img src={`/ghosts/${a.ghost}.png`} alt="" width="32" height="32" decoding="async" />
+              <Ghost ghost={a.ghost} size={32} decoding="async" />
               <span class="who">{a.name}</span>
               <span class="tag">{s.agents.example}</span>
             </div>
@@ -84,7 +85,7 @@ const other = lang === 'es' ? '/en/' : '/';
           <figure>
             <div class="portrait" aria-hidden="true">
               <div class="photo">{name[0]}</div>
-              <img class="buddy" src={`/ghosts/${ghost}.png`} alt="" width="84" height="84" loading="lazy" decoding="async" />
+              <Ghost class="buddy" ghost={ghost} size={84} loading="lazy" decoding="async" />
             </div>
             <figcaption><strong>{name}</strong><span>{role}</span>{line && <p>{line}</p>}</figcaption>
           </figure>

@@ -2,13 +2,14 @@
 // Firebase Hosting serves this for any path that does not exist, in either language.
 import Base from '../layouts/Base.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import Ghost from '../components/Ghost.astro';
 import { t } from '../i18n/strings';
 const es = t('es');
 const en = t('en');
 ---
 <Base lang="es" title={es.notFound.title} noindex>
   <main id="contenido" class="nf">
-    <img src="/ghosts/base.png" alt="" width="160" />
+    <Ghost ghost="base" size={160} />
     <h1>{es.notFound.title}</h1>
     <p>{es.notFound.body}</p>
     <a class="pill" href="/">{es.notFound.back}</a>

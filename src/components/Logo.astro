@@ -1,0 +1,23 @@
+---
+// The logo (brand/logo/ghostaff.svg) in the parts that move: src/scripts/logo.ts. Without the script it is the still logo.
+import parts from '../../brand/logo/parts.json';
+import { bar } from '../scripts/logo-bar';
+const x = parts.eyesX;
+---
+<svg viewBox="49 20 4513 750" fill="currentColor" aria-hidden="true">
+  <mask id="logo-eyes" maskUnits="userSpaceOnUse" x="0" y="0" width="4600" height="800">
+    <rect width="4600" height="800" fill="#fff" />
+    <g data-eyes fill="#000">
+      <ellipse cx={x - 78} cy="460" rx="43.7" ry="70.3" transform={`rotate(-4 ${x - 78} 460)`} />
+      <ellipse cx={x + 78} cy="460" rx="43.7" ry="70.3" transform={`rotate(4 ${x + 78} 460)`} />
+    </g>
+  </mask>
+  <path d={parts.letters} />
+  <path d={parts.o} mask="url(#logo-eyes)" />
+  <path data-bar d={bar(0)} />
+</svg>
+<script>import '../scripts/logo';</script>
+
+<style>
+  svg { display: block; width: auto; height: 100%; overflow: visible; }
+</style>

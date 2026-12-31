@@ -4,6 +4,7 @@
 // scripts it is a plain form: every question on the page, posted to the same place, which
 // answers with the thank-you page. With them, one question per screen, a pick moves on by
 // itself, and the answers are sent without leaving the page.
+import Ghost from './Ghost.astro';
 import { t, CONTACT, LEADS_URL, START, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -18,7 +19,7 @@ const mail = `<a href="mailto:${CONTACT}">${CONTACT}</a>`;
 <main id="contenido" class="start night">
   <div class="frame">
     <div class="ghost" aria-hidden="true">
-      <img src="/ghosts/incorporacion.png" alt="" width="220" height="220" />
+      <Ghost ghost="incorporacion" size={120} />
     </div>
     <div class="head">
       <h1>{f.title}</h1>

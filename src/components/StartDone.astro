@@ -1,12 +1,13 @@
 ---
 // Where the form lands without scripts: the engine answers its post with this page.
+import Ghost from './Ghost.astro';
 import { t, type Lang } from '../i18n/strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const d = t(lang).start.done;
 ---
 <main id="contenido" class="done night">
-  <img src="/ghosts/incorporacion.png" alt="" width="140" height="140" />
+  <Ghost ghost="incorporacion" size={110} />
   <h1>{d.title}</h1>
   <p>{d.body}</p>
   <a class="pill" href={lang === 'es' ? '/' : '/en/'}>{d.back}</a>
