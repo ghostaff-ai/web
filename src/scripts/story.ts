@@ -16,7 +16,7 @@ const HERO_END = 0.05, TRAVEL = 0.065, HOLD = 0.125, FINAL = [0.82, 0.92] as con
 type Cut = 'desktop' | 'mobile';
 /** frames.json: each frame's scroll position, its size, and where each agent's spot is on it (0 to 1). */
 // pace (render/pace.py): each frame's share of the scroll, so the film moves at one speed; without it, p itself.
-interface Meta { p: number[]; pace?: number[]; w: number; h: number; spots: ([number, number] | null)[][] }
+interface Meta { p: number[]; pace?: number[]; svh?: number; w: number; h: number; spots: ([number, number] | null)[][] }
 interface Film { meta: Meta | null; imgs: HTMLImageElement[]; ok: boolean[] }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -61,7 +61,8 @@ export function mountStory(section: HTMLElement) {
   // fundido: the first room dissolves into the next.
   const v = q.get('v') ?? 'agua';
   const steady = v === 'agua' || v === 'antes';
-  const dir = q.has('casa') ? (q.has('ia') ? (v === 'agua' ? '/story/casa-ia-x4' : '/story/casa-ia') : '/story/casa') : '/story';
+  // ?grua: the crane camera Álvaro picked (2026-12-31: render/concepts.py --cam grua --start quieto --end arriba).
+  const dir = q.has('grua') ? '/story/grua-ia' : q.has('casa') ? (q.has('ia') ? (v === 'agua' ? '/story/casa-ia-x4' : '/story/casa-ia') : '/story/casa') : '/story';
   function load(cut: Cut) {
     if (films[cut]) return;
     const f: Film = (films[cut] = { meta: null, imgs: [], ok: [] });
@@ -69,6 +70,8 @@ export function mountStory(section: HTMLElement) {
       .then((r) => r.json() as Promise<Meta>)
       .then((meta) => {
         f.meta = meta;
+        // The paced film's own length of scroll (render/pace.py), over the stylesheet's.
+        if (meta.svh && cut === cutNow()) { section.style.height = `${meta.svh}svh`; measure(); onScroll(); }
         const n = meta.p.length, pad = n > 1000 ? 4 : 3, seen = new Set<number>(), order: number[] = [];
         for (const step of [8, 2, 1]) for (let i = 0; i < n; i += step) if (!seen.has(i)) { seen.add(i); order.push(i); }
         let next = 0, busy = 0;

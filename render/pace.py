@@ -25,5 +25,6 @@ dp = np.diff(p)
 speed = np.median(change / dp)
 w = np.maximum(dp, change / speed)
 meta['pace'] = [round(x, 5) for x in np.concatenate([[0], np.cumsum(w)]) / w.sum()]
+meta['svh'] = round(100 + HOLD_SVH * w.sum())  # story.ts sets the section's height from it
 json.dump(meta, open(os.path.join(d, 'frames.json'), 'w'))
 print(sys.argv[1], 'section', round(100 + HOLD_SVH * w.sum()), 'svh')

@@ -14,8 +14,9 @@ cut, clip, until = sys.argv[1], sys.argv[2], int(sys.argv[3])
 step = int(sys.argv[4]) if len(sys.argv) > 4 else 2
 skip = int(sys.argv[5]) if len(sys.argv) > 5 else 0
 here = os.path.dirname(os.path.realpath(__file__))
-src = os.path.join(here, 'out', 'casa', cut)
-dst = os.path.join(here, 'out', 'casa-ia', cut)
+# SPLICE_FROM / SPLICE_TO: other film directories under render/out (default casa and casa-ia).
+src = os.path.join(here, 'out', os.environ.get('SPLICE_FROM', 'casa'), cut)
+dst = os.path.join(here, 'out', os.environ.get('SPLICE_TO', 'casa-ia'), cut)
 shutil.rmtree(dst, ignore_errors=True); os.makedirs(dst)
 meta = json.load(open(os.path.join(src, 'frames.json')))
 W, H = meta['w'], meta['h']
