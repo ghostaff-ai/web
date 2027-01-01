@@ -62,7 +62,7 @@ The house is `render/concepts.py` (on top of `render/scene.py`). The film on the
 brew install --cask blender            # Blender 5.x (on Linux, any 5.x; it renders on an NVIDIA card with OptiX, or --cpu)
 render/fetch.sh                         # models and textures from Poly Haven (CC0) into render/assets
 # the ghosts are the app's 3D models: its checkout beside this one, or APP_DIR=/path/to/app
-F="--style a --film --cam grua --start quieto --end arriba --dense 3 --scale .75 --samples 16"
+F="--style a --film --cam grua --start quieto --end arriba --dense 3 --scale .75 --samples 16 --glass sin"
 blender -b --factory-startup --python render/concepts.py -- <cut> $F          # into render/out/cams/grua-quieto-arriba
 python3 render/fill.py plan cams/grua-quieto-arriba/<cut> 48 plist.json         # where the film still jumps
 blender -b --factory-startup --python render/concepts.py -- <cut> $F --plist plist.json
@@ -79,6 +79,11 @@ python3 render/export.py grua-ia-fino/<cut>                                     
 SQUEEZE shortens or stretches stretches of the scroll (Álvaro, 2026-12-31): «…sigue trabajando.» held
 longer, the zoom into the first agent at half, the moves between agents at a third, the last pull back at
 half. The scripts need Pillow and numpy; splice needs ffmpeg.
+
+`--glass sin` leaves the office windows without glass, so no reflection sits between the camera and the
+agents (Álvaro, 2027-01-01); the shop and the street door keep theirs. It writes to `<cut>-glass-sin`
+(and `-glass-sin-extra`): rename those to `<cut>` before the steps that follow. `--glass suave` keeps
+the glass with almost no reflection, for comparing.
 
 Frames already rendered are skipped (`--force` renders them again). `render/assets` and `render/out`
 are not committed; `render/assets` may be a link to a folder kept elsewhere.

@@ -420,6 +420,15 @@ if '--film' in ARGS:
     for name in STORY: GH[name].rotation_euler.z = TURN[name]
     KEYS = keys()
     OUT = f'{HERE}/out/casa/{VARIANT}' if CAM_PATH == 'actual' else f'{HERE}/out/cams/{CAM_PATH}-{START}-{END}/{VARIANT}'; os.makedirs(OUT, exist_ok=True)
+    # --glass suave|sin: try the office windows with fainter reflections, or with no glass the camera sees.
+    GLASS = opt('--glass', 'actual')
+    if GLASS == 'suave':
+        bs = M['clear'].node_tree.nodes['Principled BSDF']; bs.inputs['IOR'].default_value = 1.03
+    elif GLASS == 'sin':
+        for o in bpy.data.objects:
+            if o.name.startswith('glass') and min((o.matrix_world @ v.co).z for v in o.data.vertices) > GF:
+                o.visible_camera = False
+    if GLASS != 'actual': OUT += f'-glass-{GLASS}'; os.makedirs(OUT, exist_ok=True)
     if opt('--still') is not None:
         for p in opt('--still').split(','):
             apply(float(p)); sc.render.filepath = f'{OUT}/still-{p}.png'
