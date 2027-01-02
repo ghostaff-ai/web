@@ -398,6 +398,7 @@ if '--film' in ARGS:
     # The two agents the camera doesn't visit appear with their floor's agent and light up when it is done.
     MATE = {'productor': 0, 'incorporacion': 1}
     ALL = [(g, n, g) for n, g in enumerate(STORY)] + [(g, n, STORY[n]) for g, n in MATE.items()]
+    VACIA = opt('--vacia', 'actual')
     def apply(p):
         set_camera(arriba_at(p) if ARRIBA and BEATS[-1]['e'] < p < FINAL[1] else view_at(KEYS, p))
         on = lit_at(p)
@@ -409,9 +410,11 @@ if '--film' in ARGS:
                 m.node_tree.nodes['appear'].inputs['Fac'].default_value = here
                 m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .18 + 3.0 * math.sin(math.pi * here)
             GLOW[g].energy = 220 * math.sin(math.pi * here)
-            for ld, base in ROOMS[g]['lights']: ld.energy = base * k
-            for em, base in ROOMS[g]['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = base * k
-            for e, base in ROOMS[g].get('lamps', []): e.default_value = base * k
+            # --vacia lamparas|oscuras: while the office stands empty, the fittings off, or the whole room dark.
+            kl = k if VACIA == 'actual' or here > 0 or on[n] > 0 else 0
+            for ld, base in ROOMS[g]['lights']: ld.energy = base * (kl if VACIA == 'oscuras' else k)
+            for em, base in ROOMS[g]['emit']: em.node_tree.nodes['Emission'].inputs['Strength'].default_value = base * kl
+            for e, base in ROOMS[g].get('lamps', []): e.default_value = base * kl
             r = GH[g]; r['z0'] = r.get('z0', r.location.z)
             r.location.z = r['z0'] + math.sin(p * 60 + len(g) * 1.7) * .035 - .3 * (1 - here)
             r.rotation_euler.z = math.sin(p * 37 + len(g)) * .06 + TURN_[g]
@@ -429,6 +432,7 @@ if '--film' in ARGS:
             if o.name.startswith('glass') and min((o.matrix_world @ v.co).z for v in o.data.vertices) > GF:
                 o.visible_camera = False
     if GLASS != 'actual': OUT += f'-glass-{GLASS}'; os.makedirs(OUT, exist_ok=True)
+    if VACIA != 'actual': OUT += f'-vacia-{VACIA}'; os.makedirs(OUT, exist_ok=True)
     if opt('--still') is not None:
         for p in opt('--still').split(','):
             apply(float(p)); sc.render.filepath = f'{OUT}/still-{p}.png'
