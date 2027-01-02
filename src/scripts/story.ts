@@ -170,7 +170,7 @@ export function mountStory(section: HTMLElement) {
     hero.style.visibility = h ? 'visible' : 'hidden';
     // The lights come on (p .03 to .04) with no line over them; then «…sigue trabajando.», on the lit house,
     // held longer by the scroll (render/pace.py SQUEEZE .040:.044) (Álvaro, 2026-12-31).
-    const beat = p < 0.013 ? 0 : p < 0.029 ? 1 : p >= 0.0405 ? 2 : -1;
+    const beat = p < 0.010 ? 0 : p < 0.029 ? 1 : p >= 0.0405 ? 2 : -1;
     heroBeats.forEach((el, i) => { el.style.opacity = i === beat ? '1' : '0'; });
     // The site's bar sits on the film without its band while the film plays.
     document.documentElement.classList.toggle('over-film', p < 1 && section.getBoundingClientRect().bottom > 80);
